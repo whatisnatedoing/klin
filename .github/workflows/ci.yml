@@ -1,0 +1,15 @@
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  tokens:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Design tokens meet WCAG contrast
+        run: node packages/config/scripts/check-contrast.mjs
+  # Added in later phases: lint/typecheck/test, pgTAP (supabase start && supabase test db), gitleaks, Playwright, EAS preview builds.

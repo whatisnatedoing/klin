@@ -1,0 +1,17 @@
+{
+  "name": "@klin/config",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./tokens.json": "./src/tokens.json",
+    "./theme": "./src/generated/theme.ts",
+    "./tokens.css": "./src/generated/tokens.css",
+    "./tailwind-preset": "./src/generated/tailwind-preset.cjs"
+  },
+  "scripts": {
+    "check:contrast": "node scripts/check-contrast.mjs",
+    "tokens": "node scripts/generate-tokens.mjs",
+    "check:tokens": "node scripts/generate-tokens.mjs --check"
+  }
+}

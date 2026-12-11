@@ -1,0 +1,27 @@
+{
+  "name": "klin",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Klin \u2014 a private home for two. Monorepo for the mobile app, website and admin dashboard.",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check:contrast": "node packages/config/scripts/check-contrast.mjs",
+    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "tokens": "node packages/config/scripts/generate-tokens.mjs",
+    "check:tokens": "node packages/config/scripts/generate-tokens.mjs --check",
+    "web:dev": "pnpm --filter @klin/web dev",
+    "web:build": "pnpm --filter @klin/web build",
+    "web:start": "pnpm --filter @klin/web start",
+    "logo": "node docs/branding/logo/build.mjs"
+  },
+  "devDependencies": {
+    "turbo": "^2.0.0"
+  }
+}

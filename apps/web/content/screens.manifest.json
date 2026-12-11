@@ -1,0 +1,47 @@
+{
+  "$description": "Every phone screen on the website. status: 'illustration' = drawn from the real design tokens and labelled as an illustration in its alt text (the intended final form); 'captured' = real device screenshot; 'preview' = a placeholder that must be replaced, and launch builds with NEXT_PUBLIC_LAUNCH_STATE=live or KLIN_REQUIRE_CAPTURED=1 fail while any slot is 'preview'.",
+  "screens": {
+    "home": {
+      "label": "Home",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Home dashboard (Phase 4)"
+    },
+    "welcome": {
+      "label": "Welcome to your space",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Partner pairing (Phase 3)"
+    },
+    "chat": {
+      "label": "Chat",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Private messaging (Phase 4)"
+    },
+    "memories": {
+      "label": "Memories",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Memory vault (Phase 4)"
+    },
+    "calendar": {
+      "label": "Calendar",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Shared calendar (Phase 4)"
+    },
+    "daily": {
+      "label": "Today's question",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Daily connection (Phase 5)"
+    },
+    "letter": {
+      "label": "A letter",
+      "status": "illustration",
+      "source": "components/screens/screens.tsx",
+      "feature": "Love letters (Phase 5)"
+    }
+  }
+}
