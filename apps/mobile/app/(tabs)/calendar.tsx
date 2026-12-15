@@ -22,6 +22,7 @@ import { useTheme } from '@/lib/theme';
 
 const CREAM = '#F6EDE7';
 const SOFT = 'rgba(246,237,231,0.6)';
+const RING = { borderWidth: 1, borderColor: 'rgba(246,237,231,0.3)' } as const;
 const HEADS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 const HEAD_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -66,11 +67,11 @@ function CalendarView({ meId, relationshipId }: { meId: string; relationshipId: 
             <Cell fill="#1E1B24" gradient={['#35242F', '#1E1B24', '#2A2023']} ring={false} cut={44} radius={30} padding={16}>
               <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 40 }}>
                 <Pressable accessibilityRole="button" accessibilityLabel={`${monthTitle(year, month)}. Go to today`} onPress={goToday} style={{ minHeight: 44, justifyContent: 'center', flexShrink: 1 }}>
-                  <Display size={28} style={{ color: CREAM }}>{monthTitle(year, month)}</Display>
+                  <Display size={22} style={{ color: CREAM }}>{monthTitle(year, month)}</Display>
                 </Pressable>
                 <View style={{ flexDirection: 'row', gap: space[2] }}>
-                  <RoundButton kind="glass" size={40} label="Previous month" onPress={() => step(-1)}>{(col) => <Glyph name="chevronLeft" color={col} size={18} />}</RoundButton>
-                  <RoundButton kind="glass" size={40} label="Next month" onPress={() => step(1)}>{(col) => <Glyph name="chevronRight" color={col} size={18} />}</RoundButton>
+                  <RoundButton kind="glass" size={44} style={RING} label="Previous month" onPress={() => step(-1)}>{(col) => <Glyph name="chevronLeft" color={col} size={18} />}</RoundButton>
+                  <RoundButton kind="glass" size={44} style={RING} label="Next month" onPress={() => step(1)}>{(col) => <Glyph name="chevronRight" color={col} size={18} />}</RoundButton>
                 </View>
               </View>
               <View style={{ flexDirection: 'row', marginTop: space[2] }}>
@@ -99,7 +100,7 @@ function CalendarView({ meId, relationshipId }: { meId: string; relationshipId: 
             </Cell>
 
             <View style={{ gap: space[3] }}>
-              <Display size={26}>{dayHeading(selected, today)}</Display>
+              <Display size={20}>{dayHeading(selected, today)}</Display>
               {q.isPending ? <ActivityIndicator color={c.textSecondary} accessibilityLabel="Loading the calendar" />
                 : selectedOccs.length === 0 ? (
                   <View style={{ gap: space[3], paddingVertical: space[2] }}>
@@ -120,7 +121,7 @@ function CalendarView({ meId, relationshipId }: { meId: string; relationshipId: 
           <View style={{ gap: space[5] }}>
             {groupByDay(occs, today).map((g) => (
               <View key={g.day} style={{ gap: space[3] }}>
-                <Display size={26}>{dayHeading(g.day, today)}</Display>
+                <Display size={20}>{dayHeading(g.day, today)}</Display>
                 {g.items.map((o) => <EventRow key={`${o.event.id}-${o.on}`} occ={o} meId={meId} onPress={() => open(o)} />)}
               </View>
             ))}

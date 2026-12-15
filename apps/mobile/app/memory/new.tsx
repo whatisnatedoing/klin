@@ -3,6 +3,8 @@ import { Image, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQueryClient } from '@tanstack/react-query';
 import { MEMORY_MAX_PHOTOS } from '@klin/types';
+import { Band } from '@/components/Band';
+import { Cell } from '@/components/Cell';
 import { Glyph } from '@/components/Glyph';
 import { clock, problemText, type Picked } from '@/features/chat/media';
 import { Button } from '@/components/Button';
@@ -90,11 +92,7 @@ function Form({ userId, relationshipId }: { userId: string; relationshipId: stri
   const room = MEMORY_MAX_PHOTOS - photos.length;
   const counts = mediaCounts(photos.map((x) => ({ kind: x.kind })));
   return (
-    <Screen footer={<><Button label={busy ? 'Saving…' : 'Save memory'} onPress={() => { void save(); }} busy={busy} /><Button label="Cancel" kind="quiet" onPress={() => { void discard(); }} disabled={busy} /></>}>
-      <View style={{ gap: space[2] }}>
-        <Text variant="title1">A new memory</Text>
-        <Text tone="textSecondary">Only the two of you can see this. Photos and videos are kept private. Photos are shrunk before they leave your phone, with location details removed.</Text>
-      </View>
+    <Screen band={<Band title="New memory" lead="Photos, a few words, or both." onBack={() => { if (!busy) void discard(); }} />} footer={<Button label={busy ? 'Saving…' : 'Save memory'} arrow onPress={() => { void save(); }} busy={busy} />}>
       {error ? <Notice>{error}</Notice> : null}
       {progress ? <Text variant="small" tone="textSecondary" accessibilityLiveRegion="polite">{progress}</Text> : null}
 
@@ -117,10 +115,14 @@ function Form({ userId, relationshipId }: { userId: string; relationshipId: stri
             ))}
           </View>
         ) : null}
-        <View style={{ alignItems: 'flex-start' }}>
-          <Button label={photos.length ? 'Add more' : 'Add photos or videos'} kind="secondary" onPress={() => { void add(); }} disabled={busy || room <= 0} />
-        </View>
+        <Cell ring cut={30} radius={26} padding={0} onPress={busy || room <= 0 ? undefined : () => { void add(); }} label={photos.length ? 'Add more' : 'Add photos or videos'} style={{ height: photos.length ? 96 : 140, alignItems: 'center', justifyContent: 'center', opacity: busy || room <= 0 ? 0.5 : 1 }}>
+          <View style={{ alignItems: 'center', gap: space[2] }}>
+            <Glyph name="camera" color={c.textPrimary} size={photos.length ? 22 : 28} />
+            <Text style={{ fontFamily: 'DMSans_500Medium' }}>{photos.length ? 'Add more' : 'Add photos or videos'}</Text>
+          </View>
+        </Cell>
         <Text variant="small" tone="textTertiary">{photos.length} of {MEMORY_MAX_PHOTOS}{counts.videos ? `, ${counts.videos} of 3 videos` : ''}. Videos can be up to a minute. All of it is optional.</Text>
+        <Text variant="small" tone="textTertiary">Only the two of you can see this. Photos and videos are kept private. Photos are shrunk before they leave your phone, with location details removed.</Text>
       </View>
 
       <MemoryFields f={f} onEdit={() => setError(null)} />

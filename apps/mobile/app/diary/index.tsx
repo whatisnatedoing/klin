@@ -3,7 +3,6 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { Display } from '@/components/Display';
 import { Glyph, Heart } from '@/components/Glyph';
 import { Notice } from '@/components/Notice';
 import { RoundButton } from '@/components/RoundButton';
@@ -64,7 +63,7 @@ export default function Diary() {
       ) : (
         months.map((m) => (
           <View key={m.key} style={{ gap: space[3] }}>
-            <Display size={24}>{m.label}</Display>
+            <Text variant="bodyStrong">{m.label}</Text>
             {m.entries.map((e) => <EntryCard key={e.id} entry={e} meId={meId} partnerName={partner} onPress={() => open(e.id)} />)}
           </View>
         ))

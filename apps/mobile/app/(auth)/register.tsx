@@ -31,7 +31,6 @@ export default function Register() {
   return (
     <AuthShell
       title="Create your account"
-      lead="You need to be 18 or over to use Klin."
       footer={
         <>
           <Button label="Create account" arrow onPress={submit} busy={isSubmitting} />
@@ -50,6 +49,7 @@ export default function Register() {
           {errors.password ? <Text variant="small" tone="statusErrorText">{errors.password.message}</Text> : null}
         </View>
       )} />
+      <Text variant="small" tone="textSecondary">You need to be 18 or over to use Klin.</Text>
     </AuthShell>
   );
 }

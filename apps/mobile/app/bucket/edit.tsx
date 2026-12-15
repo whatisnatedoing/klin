@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
-import { Display } from '@/components/Display';
+import { Band } from '@/components/Band';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
@@ -52,15 +52,12 @@ export default function EditItem() {
     } catch (e) { setError(dbMessage(e as never)); }
   };
 
-  if (editingId && existing.isPending) return <Screen><View /></Screen>;
-  if (editingId && !existing.data) return <Screen footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice kind="info">This item could not be found. It may have been deleted.</Notice></Screen>;
+  const band = <Band title={editingId ? 'Change this' : 'Add to the list'} lead="Either of you can add, change or tick off anything on the list." onBack={leave} />;
+  if (editingId && existing.isPending) return <Screen band={band}><View /></Screen>;
+  if (editingId && !existing.data) return <Screen band={band} footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice kind="info">This item could not be found. It may have been deleted.</Notice></Screen>;
 
   return (
-    <Screen footer={<><Button label={editingId ? 'Save the change' : 'Add to the list'} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={title.trim().length === 0} /><Button label="Cancel" kind="quiet" onPress={leave} disabled={save.isPending} /></>}>
-      <View style={{ gap: space[2] }}>
-        <Display size={40} style={{ marginLeft: -1 }}>{editingId ? 'Change this' : 'Something to do together'}</Display>
-        <Text tone="textSecondary">Either of you can add, change or tick off anything on the list.</Text>
-      </View>
+    <Screen band={band} footer={<><Button label={editingId ? 'Save the change' : 'Add to the list'} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={title.trim().length === 0} /><Button label="Cancel" kind="quiet" onPress={leave} disabled={save.isPending} /></>}>
       {error ? <Notice>{error}</Notice> : null}
       <Field label="What is it?" value={title} onChangeText={(v) => { setError(null); setTitle(v); }} autoCapitalize="sentences" maxLength={TITLE_MAX + 20} placeholder="Watch the sun come up from a hill" />
       <Field label="A few words about it, if you want" value={description} onChangeText={(v) => { setError(null); setDescription(v); }} multiline autoCapitalize="sentences" maxLength={DESC_MAX + 50} style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 14, paddingBottom: 14 }} />

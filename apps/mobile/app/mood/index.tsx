@@ -4,8 +4,7 @@ import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { Field } from '@/components/Field';
-import { Cell } from '@/components/Cell';
-import { Display } from '@/components/Display';
+import { Monogram } from '@/components/Monogram';
 import { Glyph } from '@/components/Glyph';
 import { Notice } from '@/components/Notice';
 import { Band } from '@/components/Band';
@@ -19,12 +18,10 @@ import { NOTE_MAX, flagsFor, moodLabel, moodLine, noteProblem, shareChoices, sha
 import { useSession } from '@/features/session/SessionProvider';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
-import { useWashes } from '@/features/letters/washes';
 
 export default function Mood() {
   const router = useRouter();
   const { c, space } = useTheme();
-  const wash = useWashes();
   const { space: mySpace, session } = useSession();
   const meId = session?.user.id;
   const partner = mySpace?.partnerNickname || mySpace?.partnerName || 'Your partner';
@@ -70,10 +67,10 @@ export default function Mood() {
 
   const top = <Band title="Mood" lead={fullDay(today)} onBack={back} />;
 
-  if (mine.isPending && !!meId) return <Screen band={top}>{null}</Screen>;
+  if (mine.isPending && !!meId) return <Screen tone="sage" band={top}>{null}</Screen>;
   if (mine.isError) {
     return (
-      <Screen band={top} footer={<Button label="Try again" onPress={() => { void mine.refetch(); }} />}>
+      <Screen tone="sage" band={top} footer={<Button label="Try again" onPress={() => { void mine.refetch(); }} />}>
         <Notice>Your check-ins could not load. Check your connection and try again.</Notice>
       </Screen>
     );
@@ -83,33 +80,39 @@ export default function Mood() {
     ? <Button label={entry ? 'Save the change' : 'Save my check-in'} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={!mood} />
     : <Button label="See the last few weeks" kind="secondary" onPress={() => router.push('/mood/history')} />;
 
-  return (
-    <Screen band={top} footer={footer}>
-
-      <Cell fill={wash.fill} washes={wash.washes} ring={false} cut={40} radius={28} padding={24}>
-        <View style={{ gap: space[5], minHeight: 180, justifyContent: 'space-between' }}>
-          <Text variant="small" tone="textOnGlow">{writing ? 'Check in' : 'Checked in'}</Text>
-          {writing ? (
-            <Display size={48}>{mood ? moodLabel(mood) : 'How are you today?'}</Display>
-          ) : (
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-              {entry ? <MoodOrb mood={entry.mood_key} size={64} /> : null}
-              <Display size={48} style={{ flexShrink: 1 }}>{entry ? moodLabel(entry.mood_key) : ''}</Display>
-            </View>
-          )}
-          {writing && mood ? <Text tone="textOnGlow">{moodLine(mood)}</Text> : null}
-          {writing && !mood ? <Text tone="textOnGlow">Pick the one closest. It can change tomorrow.</Text> : null}
+  // The partner's check-in, as one plain row: their initial, what they shared, and its orb.
+  const partnerRow = theirs ? (
+    <Card padding={12} style={{ gap: 6 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 40 }}>
+        <Monogram name={partner} tone="terracotta" size={28} />
+        <View style={{ flex: 1 }}>
+          <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 }}>{`${partner} today`}</Text>
+          <Text variant="small" tone="textSecondary">{moodLabel(theirs.mood_key)}</Text>
         </View>
-      </Cell>
+        <MoodOrb mood={theirs.mood_key} size={28} />
+      </View>
+      {theirs.note ? <Text variant="letter" selectable style={{ paddingHorizontal: 4, paddingBottom: 4 }}>{theirs.note}</Text> : null}
+    </Card>
+  ) : (
+    <View style={{ borderRadius: 26, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.borderStrong, padding: space[4], minHeight: 64, justifyContent: 'center' }}>
+      <Text variant="small" tone="textSecondary">{shared.isError ? `${partner}’s check-in could not load.` : `Nothing from ${partner} today. What they share is up to them.`}</Text>
+    </View>
+  );
 
+  return (
+    <Screen tone="sage" band={top} footer={footer}>
       {error ? <Notice>{error}</Notice> : null}
 
       {writing ? (
         <View style={{ gap: space[5] }}>
+          <View style={{ gap: space[1] }}>
+            <Text style={{ fontSize: 20, lineHeight: 26 }} accessibilityRole="header">How are you today?</Text>
+            <Text variant="small" tone="textSecondary">{mood ? moodLine(mood) : 'Pick the one closest. It can change tomorrow.'}</Text>
+          </View>
           <MoodPicker value={mood} onChange={(m) => { setError(null); setMood(m); }} />
           <View style={{ gap: space[2] }}>
-            <Field label="A few words, if you want" value={note} onChangeText={(v) => { setError(null); setNote(v); }} multiline autoCapitalize="sentences" maxLength={NOTE_MAX + 50}
-              placeholder="What is behind it?" style={{ minHeight: 96, textAlignVertical: 'top', paddingTop: 14, paddingBottom: 14 }} />
+            <Field label="A note, if you like" value={note} onChangeText={(v) => { setError(null); setNote(v); }} multiline autoCapitalize="sentences" maxLength={NOTE_MAX + 50}
+              placeholder="Only add what you want to" style={{ minHeight: 84, textAlignVertical: 'top', paddingTop: 14, paddingBottom: 14 }} />
             {note.length > NOTE_MAX - 80 ? <Text variant="caption" tone={note.length > NOTE_MAX ? 'statusErrorText' : 'textTertiary'} style={{ textAlign: 'right' }}>{note.length} / {NOTE_MAX}</Text> : null}
           </View>
           <View style={{ gap: space[3] }}>
@@ -124,6 +127,16 @@ export default function Mood() {
         </View>
       ) : entry ? (
         <View style={{ gap: space[4] }}>
+          <Text style={{ fontSize: 20, lineHeight: 26 }} accessibilityRole="header">Checked in</Text>
+          <Card padding={12} label={`${moodLabel(entry.mood_key)}. ${moodLine(entry.mood_key)}`}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 56 }}>
+              <MoodOrb mood={entry.mood_key} size={52} />
+              <View style={{ flex: 1 }}>
+                <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 }}>{moodLabel(entry.mood_key)}</Text>
+                <Text variant="small" tone="textSecondary">{moodLine(entry.mood_key)}</Text>
+              </View>
+            </View>
+          </Card>
           {entry.note ? (
             <Card padding={20} label={`Your note: ${entry.note}`}><Text variant="letter" selectable>{entry.note}</Text></Card>
           ) : null}
@@ -135,24 +148,7 @@ export default function Mood() {
         </View>
       ) : null}
 
-      {!writing ? (
-        theirs ? (
-          <Cell cut={30} radius={26} padding={space[5]} style={{ gap: space[3], minHeight: 88, justifyContent: 'center' }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
-              <MoodOrb mood={theirs.mood_key} size={48} />
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text variant="small" tone="textSecondary">{partner} shared today</Text>
-                <Display size={24} accessibilityRole="text">{moodLabel(theirs.mood_key)}</Display>
-              </View>
-            </View>
-            {theirs.note ? <Text variant="letter" selectable>{theirs.note}</Text> : null}
-          </Cell>
-        ) : (
-          <View style={{ borderRadius: 26, borderTopRightRadius: 0, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.borderStrong, padding: space[5], minHeight: 88, justifyContent: 'center' }}>
-            <Text variant="small" tone="textSecondary">{shared.isError ? `${partner}’s check-in could not load.` : `Nothing from ${partner} today. What they share is up to them.`}</Text>
-          </View>
-        )
-      ) : null}
+      {!writing ? partnerRow : null}
     </Screen>
   );
 }

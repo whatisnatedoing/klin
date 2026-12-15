@@ -15,7 +15,8 @@ export function Chips<T extends string>({ label, options, value, onChange, all }
         const on = value === o.value;
         return (
           <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={o.label} onPress={() => onChange(o.value)}
-            style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? c.actionPrimaryBg : c.borderSubtle, backgroundColor: on ? c.actionPrimaryBg : c.bgRaised }}>
+            hitSlop={{ top: 6, bottom: 6 }}
+            style={{ height: 32, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1, borderColor: on ? c.actionPrimaryBg : c.borderSubtle, backgroundColor: on ? c.actionPrimaryBg : c.bgRaised }}>
             <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: on ? c.actionPrimaryText : c.textPrimary }}>{o.label}</Text>
           </Pressable>
         );
@@ -41,8 +42,8 @@ export function Tick({ done, label, onPress, disabled }: { done: boolean; label:
   return (
     <Pressable accessibilityRole="checkbox" accessibilityLabel={label} accessibilityState={{ checked: done, disabled: !!disabled }} disabled={disabled} onPress={onPress} hitSlop={6}
       style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>
-      <Pip w={32} fill={done ? c.roseFill : c.bgRaised} ring={done ? c.terracottaFill : c.borderStrong} cut={10} r={7}>
-        {done ? <Glyph name="check" color={c.roseOnFill} size={16} /> : null}
+      <Pip w={32} fill={done ? c.sageFill : c.bgRaised} ring={done ? undefined : c.borderStrong} cut={10} r={7}>
+        {done ? <Glyph name="check" color={c.sageOnFill} size={16} /> : null}
       </Pip>
     </Pressable>
   );

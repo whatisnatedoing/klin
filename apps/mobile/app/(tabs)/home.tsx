@@ -97,8 +97,8 @@ export default function Home() {
           <View style={{ gap: space[5] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               <View accessible accessibilityLabel={partner ? `You and ${partner}` : 'Your space'} style={{ flexDirection: 'row' }}>
-                <Avatar name={me} path={profile?.avatar_path} tone="rose" size={44} />
-                <View style={{ marginLeft: -12 }}><Avatar name={mySpace?.partnerName} path={mySpace?.partnerAvatarPath} tone="terracotta" size={44} /></View>
+                <Avatar name={me} path={profile?.avatar_path} tone="rose" size={40} />
+                <View style={{ marginLeft: -10 }}><Avatar name={mySpace?.partnerName} path={mySpace?.partnerAvatarPath} tone="terracotta" size={40} /></View>
               </View>
               {state === 'paired' && partner ? (
                 <Pressable accessibilityRole="button" accessibilityLabel={`Say thank you to ${partner}`} onPress={() => router.push('/thanks')} style={{ width: 44, height: 44, borderRadius: 22, borderWidth: 1, borderColor: 'rgba(246,237,231,0.35)', alignItems: 'center', justifyContent: 'center' }}>
@@ -106,10 +106,10 @@ export default function Home() {
                 </Pressable>
               ) : null}
             </View>
-            <Display size={46} accessibilityRole="header" style={{ color: '#F6EDE7' }}>{me ? `${hello},\n${me}` : hello}</Display>
+            <Display size={40} accessibilityRole="header" style={{ color: '#F6EDE7' }}>{me ? `${hello},\n${me}` : hello}</Display>
             {mySpace?.startedOn ? (
               <Pressable accessibilityRole="button" accessibilityHint="Opens your anniversary" onPress={() => router.push('/anniversary')}>
-                <TogetherBlock startedOn={mySpace.startedOn} onDark />
+                <TogetherBlock startedOn={mySpace.startedOn} onDark size={76} />
               </Pressable>
             ) : (
               <View style={{ alignItems: 'flex-start' }}><Button label="When did you get together?" kind="secondary" onPress={() => router.push('/together-since')} /></View>

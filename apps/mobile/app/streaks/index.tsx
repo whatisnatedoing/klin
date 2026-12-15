@@ -8,10 +8,13 @@ import { Display } from '@/components/Display';
 import { Glyph } from '@/components/Glyph';
 import { Notice } from '@/components/Notice';
 import { Pip } from '@/components/Pip';
+import { Rings } from '@/components/Rings';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
+import { PlanIcon } from '@/features/plan/Icons';
+import { SwitchRow } from '@/features/notifications/Rows';
 import { todayIso } from '@/features/calendar/schedule';
 import { useSession } from '@/features/session/SessionProvider';
 import { useStreak, useStreakActions } from '@/features/streaks/hooks';
@@ -24,7 +27,7 @@ const INK = '#17151C';
 /** Streaks, off until both of you turn them on. What counts is your choice, a quiet spell pauses the run, and the best is never taken away. */
 export default function Streaks() {
   const router = useRouter();
-  const { c, space } = useTheme();
+  const { c, space, dark } = useTheme();
   const { space: mySpace, session } = useSession();
   const q = useStreak(mySpace?.id);
   const act = useStreakActions(mySpace?.id, session?.user.id);
@@ -52,11 +55,19 @@ export default function Streaks() {
       {error ? <Notice>{error}</Notice> : null}
 
       {s && phase === 'off' ? (
-        <Cell fill="#FBEFE8" ring={false} cut={40} radius={30} padding={22} washes={[{ x: 0.12, y: 0.06, rx: 0.7, ry: 0.9, color: '#F4B8C5' }, { x: 0.96, y: 1, rx: 0.6, ry: 0.9, color: '#E9A77E' }]} style={{ gap: space[4] }}>
-          <Display size={30} accessibilityRole="text" style={{ color: INK }}>It is off</Display>
-          <Text style={{ color: '#3B363E' }}>{s.partner ? `${partner} has turned it on. Turn it on too and it starts counting.` : `Turn it on and ${partner} is asked nothing. It only starts once ${partner} turns it on as well.`}</Text>
-          <Button label="Turn it on for me" arrow busy={busy} onPress={() => { void run(() => act.optin.mutateAsync(true)); }} />
-        </Cell>
+        <View style={{ gap: space[3] }}>
+          <Cell ring cut={40} radius={30} padding={22} style={{ minHeight: 210, justifyContent: 'space-between', gap: space[5] }}>
+            <Rings color={c.textPrimary} opacity={0.08} step={44} rings={5} />
+            <Pip w={52} fill={dark ? c.roseFill : INK} cut={15} r={15}><PlanIcon name="spark" color={dark ? c.roseOnFill : '#F6EDE7'} size={26} /></Pip>
+            <View style={{ gap: 6 }}>
+              <Display size={24} accessibilityRole="text">Counting days is optional</Display>
+              <Text tone="textSecondary">{s.partner ? `${partner} has turned it on. Turn it on too and it starts counting. A missed day never counts against you.` : `Turn it on and ${partner} is asked nothing. It only starts once ${partner} turns it on as well. A missed day never counts against you.`}</Text>
+            </View>
+          </Cell>
+          <Card padding={0} style={{ borderRadius: 22 }}>
+            <SwitchRow label="Show streaks" hint="Turn it on for me" value={false} disabled={busy} onChange={() => { void run(() => act.optin.mutateAsync(true)); }} />
+          </Card>
+        </View>
       ) : null}
 
       {s && phase === 'waiting' ? (

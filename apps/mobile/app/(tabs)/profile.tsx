@@ -1,22 +1,25 @@
 import { useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Avatar } from '@/components/Avatar';
 import { Card } from '@/components/Card';
-import { Cell } from '@/components/Cell';
 import { Display } from '@/components/Display';
 import { Glyph } from '@/components/Glyph';
-import { GoCircle } from '@/features/home/Tiles';
+import { TabIcon } from '@/components/TabIcon';
+import { useTabInset } from '@/components/TabBar';
 import { Segmented } from '@/components/Segmented';
 import { Notice } from '@/components/Notice';
-import { Screen } from '@/components/Screen';
+import { PageSafe } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { AccountPanel } from '@/features/account/AccountPanel';
 import { changeAvatar, removeAvatar, setThemePreference } from '@/features/profile/api';
 import { setLongDistance } from '@/features/home/api';
 import { SwitchRow } from '@/features/notifications/Rows';
 import { diffDays, todayIso } from '@/features/calendar/schedule';
-import { grouped } from '@/features/home/together';
+import { Hero } from '@/features/home/Hero';
+import { longDate } from '@/features/home/together';
+import { Row, RowIcon } from '@/features/profile/Row';
 import { useSession } from '@/features/session/SessionProvider';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
@@ -33,6 +36,8 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export default function Profile() {
   const router = useRouter();
   const { c, space } = useTheme();
+  const focused = useIsFocused();
+  const inset = useTabInset();
   const { profile, session, space: mySpace, refresh } = useSession();
   const preference = useThemePreference((s) => s.preference);
   const [busy, setBusy] = useState(false);
@@ -81,97 +86,60 @@ export default function Profile() {
     await refresh();
   };
 
-  const row = { paddingVertical: space[4], minHeight: 64, justifyContent: 'center' as const };
-  const divider = <View style={{ height: 1, backgroundColor: c.borderSubtle }} />;
+  const INK = '#17151C';
+  const together = mySpace?.status === 'active' ? mySpace.startedOn : null;
+  const lead = mySpace?.status === 'active' && partner
+    ? (together && diffDays(todayIso(), together) >= 0 ? `With ${partner} since ${longDate(together)}` : `With ${partner}`)
+    : (session?.user.email ?? null);
 
   return (
-    <Screen tabbed>
-      <View style={{ gap: space[5] }}>
-        <Cell
-          fill="#1E1B24" gradient={['#35242F', '#1E1B24', '#2A2023']} ring={false} cut={40} radius={30} padding={22}
-          washes={[{ x: 1, y: 0, rx: 0.7, ry: 1.2, color: '#F4B8C5', opacity: 0.38 }, { x: 0, y: 1, rx: 0.6, ry: 1, color: '#E9A77E', opacity: 0.22 }]}
-          style={{ gap: space[5] }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[4] }}>
+    <PageSafe edges={['left', 'right']}>
+      {focused ? <StatusBar style="light" /> : null}
+      <ScrollView contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}>
+        <Hero>
+          <View style={{ flexDirection: 'row', marginTop: space[2] }}>
             <Pressable accessibilityRole="button" accessibilityLabel={profile?.avatar_path ? 'Change or remove your profile photo' : 'Add a profile photo'} onPress={photo} disabled={busy} style={{ opacity: busy ? 0.5 : 1 }}>
-              <Avatar name={profile?.first_name} path={profile?.avatar_path} tone="rose" size={84} />
-              <View aria-hidden style={{ position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderRadius: 15, backgroundColor: CREAM, borderWidth: 3, borderColor: '#1E1B24', alignItems: 'center', justifyContent: 'center' }}>
-                <Glyph name="camera" color="#17151C" size={14} />
+              <Avatar name={profile?.first_name} path={profile?.avatar_path} tone="rose" size={64} />
+              <View aria-hidden style={{ position: 'absolute', right: -2, bottom: -2, width: 26, height: 26, borderRadius: 13, backgroundColor: CREAM, borderWidth: 2, borderColor: '#1E1B24', alignItems: 'center', justifyContent: 'center' }}>
+                <Glyph name="camera" color={INK} size={13} />
               </View>
             </Pressable>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Display size={34} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: CREAM }}>{profile?.first_name ?? 'You'}</Display>
-              <Text variant="small" numberOfLines={1} style={{ color: '#D9D0D3' }}>{session?.user.email}</Text>
-            </View>
+            {mySpace?.status === 'active' && partner ? (
+              <View style={{ marginLeft: -12 }}><Avatar name={mySpace.partnerName} path={mySpace.partnerAvatarPath} tone="terracotta" size={64} /></View>
+            ) : null}
           </View>
+          <Display size={36} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ color: CREAM, marginTop: space[3] }}>{profile?.first_name ?? 'You'}</Display>
+          {lead ? <Text numberOfLines={1} style={{ color: 'rgba(246,237,231,0.78)', marginTop: space[2] }}>{lead}</Text> : null}
+        </Hero>
+
+        <View style={{ padding: space[5], paddingTop: space[4], gap: space[2] }}>
+          {error ? <Notice>{error}</Notice> : null}
+
+          <Row tile={c.roseFill} icon={<TabIcon name="profile" color={INK} size={20} />} title="Your name" value={profile?.first_name ?? 'Not set'} onPress={() => router.push('/profile-name')} />
           {mySpace?.status === 'active' && partner ? (
-            <View style={{ flexDirection: 'row', gap: space[2] }}>
-              <View style={{ flex: 1, backgroundColor: 'rgba(246,237,231,0.1)', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14 }}>
-                <Text variant="caption" style={{ color: '#D9D0D3' }}>With</Text>
-                <Text variant="bodyStrong" numberOfLines={1} style={{ color: CREAM }}>{partner}</Text>
-              </View>
-              {mySpace.startedOn && diffDays(todayIso(), mySpace.startedOn) >= 0 ? (
-                <View style={{ flex: 1, backgroundColor: 'rgba(246,237,231,0.1)', borderRadius: 20, paddingVertical: 12, paddingHorizontal: 14 }}>
-                  <Text variant="caption" style={{ color: '#D9D0D3' }}>Together</Text>
-                  <Text variant="bodyStrong" numberOfLines={1} style={{ color: CREAM }}>{`${grouped(diffDays(todayIso(), mySpace.startedOn))} days`}</Text>
-                </View>
-              ) : null}
-            </View>
-          ) : null}
-        </Cell>
-
-        <View style={{ flexDirection: 'row', gap: space[3] }}>
-          <Cell fill={c.roseFill} ring={false} cut={30} radius={26} padding={16} onPress={() => router.push('/notifications')} label="Notifications. Choose what Klin tells you about" hint="Opens notification settings" style={{ flex: 1, height: 116, justifyContent: 'flex-end' }}>
-            <View style={{ gap: 2, paddingRight: 30 }}>
-              <Display size={22} accessibilityRole="text" style={{ color: '#17151C' }}>Notifications</Display>
-            </View>
-            <GoCircle />
-          </Cell>
-          <Cell fill={c.terracottaFill} ring={false} cut={30} radius={26} padding={16} onPress={() => router.push('/streaks')} label="Streaks. Off until you both turn them on" hint="Opens streaks" style={{ flex: 1, height: 116, justifyContent: 'flex-end' }}>
-            <View style={{ gap: 2, paddingRight: 30 }}>
-              <Display size={22} accessibilityRole="text" style={{ color: '#17151C' }}>Streaks</Display>
-            </View>
-            <GoCircle />
-          </Cell>
-        </View>
-
-        {error ? <Notice>{error}</Notice> : null}
-
-        <Card padding={0}>
-          <Pressable accessibilityRole="button" onPress={() => router.push('/profile-name')} style={[row, { paddingHorizontal: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] }]}>
-            <View style={{ flex: 1 }}>
-              <Text variant="bodyStrong">Your name</Text>
-              <Text tone="textSecondary">{profile?.first_name ?? 'Not set'}</Text>
-            </View>
-            <Glyph name="chevronRight" color={c.textTertiary} size={18} />
-          </Pressable>
-          {mySpace?.status === 'active' && partner ? (
-            <>
-              {divider}
-              <Pressable accessibilityRole="button" onPress={() => router.push('/nickname')} style={[row, { paddingHorizontal: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] }]}>
-                <View style={{ flex: 1 }}>
-                  <Text variant="bodyStrong">What you call {mySpace.partnerName}</Text>
-                  <Text tone="textSecondary">{mySpace.partnerNickname ? `${mySpace.partnerNickname}. Only you see this.` : 'Add a nickname that only you see'}</Text>
-                </View>
-                <Glyph name="chevronRight" color={c.textTertiary} size={18} />
-              </Pressable>
-            </>
+            <Row tile={c.bgSunken} icon={<TabIcon name="profile" color={c.textPrimary} size={20} />} title={`What you call ${mySpace.partnerName}`} value={mySpace.partnerNickname ? `${mySpace.partnerNickname}. Only you see this.` : 'Add a nickname that only you see'} onPress={() => router.push('/nickname')} />
           ) : null}
           {mySpace?.status === 'active' ? (
-            <>
-              {divider}
-              <SwitchRow label="Long distance" hint="Shows each other's local time and the next visit. Uses your phone's time zone, never your location." value={!!mySpace.longDistance} onChange={(v) => { void toggleDistance(v); }} />
-            </>
+            <Row tile={c.terracottaFill} icon={<TabIcon name="calendar" color={INK} size={20} />} title="Together since" value={together ? longDate(together) : 'Add the day you got together'} onPress={() => router.push('/together-since')} />
           ) : null}
-          {divider}
-          <View style={[row, { paddingHorizontal: space[4], gap: space[3] }]}>
-            <Text variant="bodyStrong">Appearance</Text>
-            <Segmented label="Appearance" value={preference} onChange={(v) => void pickTheme(v)} options={THEMES} />
-          </View>
-        </Card>
+          <Row tile={c.sageFill} icon={<RowIcon name="bell" color={INK} />} title="Notifications" label="Notifications. Choose what Klin tells you about" hint="Opens notification settings" onPress={() => router.push('/notifications')} />
+          <Row tile={c.bgSunken} icon={<RowIcon name="spark" color={c.textPrimary} />} title="Streaks" label="Streaks. Off until you both turn them on" hint="Opens streaks" onPress={() => router.push('/streaks')} />
 
-        <AccountPanel header={false} />
-      </View>
-    </Screen>
+          {mySpace?.status === 'active' ? (
+            <Card padding={0} style={{ borderRadius: 22 }}>
+              <SwitchRow label="Long distance" hint="Shows each other's local time and the next visit. Uses your phone's time zone, never your location." value={!!mySpace.longDistance} onChange={(v) => { void toggleDistance(v); }} />
+            </Card>
+          ) : null}
+          <Card padding={0} style={{ borderRadius: 22 }}>
+            <View style={{ paddingVertical: space[4], paddingHorizontal: space[4], gap: space[3] }}>
+              <Text variant="bodyStrong" style={{ fontFamily: 'DMSans_700Bold' }}>Appearance</Text>
+              <Segmented label="Appearance" value={preference} onChange={(v) => void pickTheme(v)} options={THEMES} />
+            </View>
+          </Card>
+
+          <View style={{ marginTop: space[3] }}><AccountPanel header={false} /></View>
+        </View>
+      </ScrollView>
+    </PageSafe>
   );
 }

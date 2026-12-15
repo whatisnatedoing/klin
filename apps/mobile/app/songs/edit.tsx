@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
-import { Display } from '@/components/Display';
+import { Band } from '@/components/Band';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
@@ -11,11 +11,9 @@ import { useSession } from '@/features/session/SessionProvider';
 import { useSaveSong, useSong } from '@/features/songs/hooks';
 import { ARTIST_MAX, LINK_MAX, NOTE_MAX, TITLE_MAX, songProblem } from '@/features/songs/state';
 import { dbMessage } from '@/lib/errors';
-import { useTheme } from '@/lib/theme';
 
 export default function EditSong() {
   const router = useRouter();
-  const { space } = useTheme();
   const params = useLocalSearchParams<{ id?: string }>();
   const editingId = typeof params.id === 'string' ? params.id : null;
   const { space: mySpace, session } = useSession();
@@ -48,15 +46,12 @@ export default function EditSong() {
     } catch (e) { setError(dbMessage(e as never)); }
   };
 
-  if (editingId && existing.isPending) return <Screen><View /></Screen>;
-  if (editingId && !existing.data) return <Screen footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice kind="info">This song could not be found. It may have been deleted.</Notice></Screen>;
+  const band = <Band title={editingId ? 'Change this song' : 'Share a song'} lead="Paste a link from any music app, or just the name." onBack={leave} />;
+  if (editingId && existing.isPending) return <Screen band={band}><View /></Screen>;
+  if (editingId && !existing.data) return <Screen band={band} footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice kind="info">This song could not be found. It may have been deleted.</Notice></Screen>;
 
   return (
-    <Screen footer={<><Button label={editingId ? 'Save the change' : `Share it with ${partner}`} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={title.trim().length === 0} /><Button label="Cancel" kind="quiet" onPress={leave} disabled={save.isPending} /></>}>
-      <View style={{ gap: space[2] }}>
-        <Display size={40} style={{ marginLeft: -1 }}>{editingId ? 'Change this song' : 'A song for the two of you'}</Display>
-        <Text tone="textSecondary">Paste a link from any music app, or just the name.</Text>
-      </View>
+    <Screen band={band} footer={<><Button label={editingId ? 'Save the change' : `Share it with ${partner}`} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={title.trim().length === 0} /><Button label="Cancel" kind="quiet" onPress={leave} disabled={save.isPending} /></>}>
       {error ? <Notice>{error}</Notice> : null}
       <Field label="Song" value={title} onChangeText={(v) => { setError(null); setTitle(v); }} autoCapitalize="words" maxLength={TITLE_MAX + 20} />
       <Field label="Artist, if you want" value={artist} onChangeText={(v) => { setError(null); setArtist(v); }} autoCapitalize="words" maxLength={ARTIST_MAX + 20} />

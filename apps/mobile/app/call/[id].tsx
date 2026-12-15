@@ -2,11 +2,15 @@ import { useEffect, useRef, useState } from 'react';
 import { BackHandler, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Avatar } from '@/components/Avatar';
 import { Button } from '@/components/Button';
+import { Display } from '@/components/Display';
 import { Glyph } from '@/components/Glyph';
+import { Paint } from '@/components/Paint';
 import { Notice } from '@/components/Notice';
 import { RoundButton } from '@/components/RoundButton';
+import { Scrim } from '@/components/Scrim';
 import { Text } from '@/components/Text';
 import { answerCall, endCall, fetchRoomToken, missCall } from '@/features/calls/api';
 import { callsSupported, joinRoom, loadKit, type Joined } from '@/features/calls/engine';
@@ -18,6 +22,27 @@ import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 
 const INK = '#17151C';
+const HANG_UP = '#A8322B';
+const GLASS_RING = 'rgba(246,237,231,0.3)';
+
+/** A dark fade from the top of the picture, so the name and the clock in Cream stay readable on any video. */
+function TopScrim() {
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, top: 0, height: '26%' }}>
+      <Paint render={(w, h) => (
+        <>
+          <Defs>
+            <LinearGradient id="callTop" x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor={INK} stopOpacity={0.55} />
+              <Stop offset="1" stopColor={INK} stopOpacity={0} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={w} height={h} fill="url(#callTop)" />
+        </>
+      )} />
+    </View>
+  );
+}
 /** If the other person is not in the room for this long while a call is going, their phone has gone: hang up. */
 const GONE_MS = 25_000;
 
@@ -98,6 +123,8 @@ export default function CallScreen() {
   const fullBleed = video && phase === 'live';
   const bg = fullBleed ? INK : c.bgCanvas;
   const fg = fullBleed ? '#F6EDE7' : c.textPrimary;
+  const ctl = fullBleed ? 'glass' : 'paper';
+  const ring = fullBleed ? { borderWidth: 1, borderColor: GLASS_RING } : undefined;
   const fgSoft = fullBleed ? 'rgba(246,237,231,0.7)' : c.textSecondary;
 
   const run = async (f: () => Promise<{ error: unknown }>) => { setBusy(true); setProblem(null); const { error } = await f(); setBusy(false); if (error) setProblem(dbMessage(error as never)); };
@@ -117,18 +144,20 @@ export default function CallScreen() {
           {view.remoteCamera ? <Video trackRef={view.remoteCamera as never} style={{ flex: 1 }} objectFit="cover" /> : null}
         </View>
       ) : null}
+      {fullBleed ? <><TopScrim /><Scrim height="38%" /></> : null}
       {fullBleed && Video && view.localCamera ? (
-        <View style={{ position: 'absolute', top: 64, right: space[4], width: 96, height: 136, borderRadius: 20, overflow: 'hidden', backgroundColor: INK }}>
+        <View style={{ position: 'absolute', top: 60, right: space[5], width: 92, height: 124, borderRadius: 22, overflow: 'hidden', backgroundColor: INK, borderWidth: 2, borderColor: 'rgba(246,237,231,0.6)' }}>
           <Video trackRef={view.localCamera as never} style={{ flex: 1 }} objectFit="cover" mirror zOrder={1} />
         </View>
       ) : null}
 
       <View style={{ flex: 1, padding: space[5], alignItems: 'center' }}>
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: fullBleed ? 'flex-start' : 'center', gap: space[3] }}>
+        <View style={{ flex: 1, alignSelf: 'stretch', alignItems: fullBleed ? 'flex-start' : 'center', justifyContent: fullBleed ? 'flex-start' : 'center', gap: space[3], paddingTop: fullBleed ? space[5] : 0 }}>
           {fullBleed ? null : <Avatar name={mine?.partnerName} path={mine?.partnerAvatarPath} tone="terracotta" size={112} />}
-          <Text variant="title1" style={{ color: fg, fontSize: 30, textAlign: 'center' }} accessibilityRole="header">{partner}</Text>
-          <Text style={{ color: fgSoft, textAlign: 'center' }} accessibilityLiveRegion="polite">{line}</Text>
-          {phase === 'live' && !view.remoteHere ? null : null}
+          <Display size={30} accessibilityRole="header" style={{ color: fg, textAlign: fullBleed ? 'left' : 'center' }}>{partner}</Display>
+          {fullBleed
+            ? <View style={{ borderRadius: 16, paddingHorizontal: 14, paddingVertical: 6, backgroundColor: 'rgba(246,237,231,0.16)' }}><Text variant="small" style={{ color: fg }} accessibilityLiveRegion="polite">{line}</Text></View>
+            : <Text style={{ color: fgSoft, textAlign: 'center' }} accessibilityLiveRegion="polite">{line}</Text>}
         </View>
 
         <View style={{ alignSelf: 'stretch', gap: space[3] }}>
@@ -145,17 +174,17 @@ export default function CallScreen() {
           {phase === 'calling' ? <Button label="Cancel" kind="danger" onPress={() => { void hangUp(); }} busy={busy} /> : null}
 
           {phase === 'connecting' || phase === 'live' ? (
-            <>
+            <View style={{ flexDirection: 'row', justifyContent: joined ? 'space-between' : 'center', paddingHorizontal: space[2], paddingBottom: space[3] }}>
               {joined ? (
-                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: space[4] }}>
-                  <RoundButton label={view.micOn ? 'Mute' : 'Unmute'} kind="paper" size={56} onPress={() => { void joined.setMic(!view.micOn); }}>{(col) => <Glyph name={view.micOn ? 'mic' : 'micoff'} color={col} size={24} />}</RoundButton>
-                  {video ? <RoundButton label={view.cameraOn ? 'Turn the camera off' : 'Turn the camera on'} kind="paper" size={56} onPress={() => { void joined.setCamera(!view.cameraOn); }}>{(col) => <Glyph name="video" color={col} size={24} />}</RoundButton> : null}
-                  {video ? <RoundButton label="Switch camera" kind="paper" size={56} onPress={() => { void joined.flip(); }}>{(col) => <Glyph name="flip" color={col} size={24} />}</RoundButton> : null}
-                  <RoundButton label={speaker ? 'Use the earpiece' : 'Use the speaker'} kind="paper" size={56} onPress={() => { const on = !speaker; setSpeaker(on); void joined.setSpeaker(on); }}>{(col) => <Glyph name="speaker" color={col} size={24} />}</RoundButton>
-                </View>
+                <>
+                  <RoundButton label={view.micOn ? 'Mute' : 'Unmute'} kind={ctl} size={60} style={ring} onPress={() => { void joined.setMic(!view.micOn); }}>{(col) => <Glyph name={view.micOn ? 'mic' : 'micoff'} color={col} size={22} />}</RoundButton>
+                  {video ? <RoundButton label={view.cameraOn ? 'Turn the camera off' : 'Turn the camera on'} kind={ctl} size={60} style={ring} onPress={() => { void joined.setCamera(!view.cameraOn); }}>{(col) => <Glyph name="video" color={col} size={22} />}</RoundButton> : null}
+                  {video ? <RoundButton label="Switch camera" kind={ctl} size={60} style={ring} onPress={() => { void joined.flip(); }}>{(col) => <Glyph name="flip" color={col} size={22} />}</RoundButton> : null}
+                  <RoundButton label={speaker ? 'Use the earpiece' : 'Use the speaker'} kind={ctl} size={60} style={ring} onPress={() => { const on = !speaker; setSpeaker(on); void joined.setSpeaker(on); }}>{(col) => <Glyph name="speaker" color={col} size={22} />}</RoundButton>
+                </>
               ) : null}
-              <Button label="End call" kind="danger" onPress={() => { void hangUp(); }} busy={busy} />
-            </>
+              <RoundButton label="End call" kind="ink" size={60} disabled={busy} style={{ backgroundColor: HANG_UP }} onPress={() => { void hangUp(); }}>{() => <View style={{ transform: [{ rotate: '135deg' }] }}><Glyph name="phone" color="#F6EDE7" size={24} /></View>}</RoundButton>
+            </View>
           ) : null}
 
           {phase === 'over' ? <Button label="Close" kind={status === 'ended' ? 'secondary' : 'primary'} onPress={close} /> : null}

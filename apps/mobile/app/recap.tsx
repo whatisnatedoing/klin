@@ -27,11 +27,11 @@ export default function RecapScreen() {
   const r = q.data;
 
   return (
-    <Screen band={<Band title="Looking back" lead="Nothing you wrote is read." onBack={back} />}>
+    <Screen band={<Band title="Looking back" lead={span?.label ?? 'Nothing you wrote is read.'} onBack={back} />}>
       <Segmented label="Which stretch" value={period} onChange={setPeriod} options={options} />
-      {span ? <Text variant="small" tone="textSecondary">{span.label}</Text> : null}
       {q.isError ? <Notice>This could not load. Check your connection and try again.</Notice> : null}
       {q.isPending || !r ? null : <RecapBody recap={r} />}
+      {span ? <Text variant="small" tone="textSecondary" style={{ textAlign: 'center' }}>Nothing you wrote is read.</Text> : null}
     </Screen>
   );
 }

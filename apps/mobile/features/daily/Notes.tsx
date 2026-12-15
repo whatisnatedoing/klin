@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { Cell } from '@/components/Cell';
 import { Glyph } from '@/components/Glyph';
-import { Pip } from '@/components/Pip';
 import { Monogram } from '@/components/Monogram';
 import { Text } from '@/components/Text';
 import { timeLabel } from '@/features/chat/list';
@@ -53,16 +52,25 @@ export function SealedNote({ name, answered, breathing }: { name: string; answer
   }, [breathing, reduce, pulse]);
   return (
     <View accessible accessibilityLabel={answered ? `${name} has answered. You can read it once you have answered too.` : `${name} has not answered yet.`}
-      style={{ borderRadius: radius.card, borderWidth: 1.5, borderStyle: 'dashed', borderColor: c.borderStrong, padding: space[5], flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: 96 }}>
+      style={{ borderRadius: radius.card, backgroundColor: c.terracottaSubtle, paddingVertical: space[3], paddingHorizontal: space[4], flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 }}>
       <Animated.View style={{ opacity: pulse }}>
-        <Pip w={44} fill={answered ? c.terracottaFill : c.bgSunken} cut={14} r={10}>
-          <Glyph name="lock" color={answered ? c.terracottaOnFill : c.textTertiary} size={20} />
-        </Pip>
+        <Glyph name="lock" color={answered ? c.terracottaText : c.textTertiary} size={20} />
       </Animated.View>
       <View style={{ flex: 1, gap: 2 }}>
-        <Text variant="bodyStrong">{answered ? `${name} has answered` : `${name} has not answered yet`}</Text>
+        <Text style={{ fontSize: 15, lineHeight: 21, fontFamily: 'DMSans_500Medium' }}>{answered ? `${name} has answered` : `${name} has not answered yet`}</Text>
         <Text variant="small" tone="textSecondary">{answered ? 'Yours unlocks theirs.' : 'You will see it here once you both have.'}</Text>
       </View>
+    </View>
+  );
+}
+
+/** A lock and one plain line on a soft terracotta strip: what stays private until you have both answered. */
+export function LockRow({ children }: { children: string }) {
+  const { c, radius, space } = useTheme();
+  return (
+    <View style={{ borderRadius: radius.card, backgroundColor: c.terracottaSubtle, paddingVertical: space[3], paddingHorizontal: space[4], flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64 }}>
+      <Glyph name="lock" color={c.textPrimary} size={20} />
+      <Text style={{ flex: 1, fontSize: 15, lineHeight: 21 }}>{children}</Text>
     </View>
   );
 }

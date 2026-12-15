@@ -5,6 +5,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { AuthShell } from '@/components/AuthShell';
+import { Text } from '@/components/Text';
 import { sendRecoveryCode } from '@/features/auth/api';
 import { authMessage } from '@/lib/errors';
 
@@ -26,7 +27,8 @@ export default function Forgot() {
   };
 
   return (
-    <AuthShell title="Reset your password" lead="We will send a 6 digit code, if there is an account for that email." footer={<Button label="Send a code" arrow onPress={submit} busy={busy} />}>
+    <AuthShell title="Reset your password" footer={<><Button label="Send a code" arrow onPress={submit} busy={busy} /><Button label="Back to sign in" kind="quiet" onPress={() => router.replace('/login')} /></>}>
+      <Text tone="textSecondary">We will send a 6 digit code, if there is an account for that email.</Text>
       {error ? <Notice>{error}</Notice> : null}
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoComplete="email" textContentType="emailAddress" autoCorrect={false} autoFocus icon="mail" />
     </AuthShell>

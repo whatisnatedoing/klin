@@ -13,8 +13,6 @@ import { byYear, routeFor, shortDay, timelineDetail, withStart, type TimelineKin
 import { useSession } from '@/features/session/SessionProvider';
 import { useTheme } from '@/lib/theme';
 
-const INK = '#17151C';
-
 /** What you share, in the order it happened. Read from memories, milestones, things you did off the bucket list and shared events. */
 export default function Timeline() {
   const router = useRouter();
@@ -28,18 +26,22 @@ export default function Timeline() {
   const groups = byYear(rows);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
 
+  const longDay = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+
   const line = (r: TimelineRow, last: boolean) => {
     const d = shortDay(r.on_date);
+    const detail = timelineDetail(r);
     return (
-      <Pressable key={`${r.kind}-${r.ref_id}`} accessibilityRole="button" accessibilityLabel={`${r.title}. ${timelineDetail(r)}. ${d.day} ${d.month} ${r.on_date.slice(0, 4)}.`} accessibilityHint="Opens it" onPress={() => router.push(routeFor(r) as never)}
-        style={({ pressed }) => ({ minHeight: 68, flexDirection: 'row', alignItems: 'center', gap: space[4], paddingVertical: space[3], paddingHorizontal: space[4], opacity: pressed ? 0.85 : 1, borderBottomWidth: last ? 0 : 1, borderBottomColor: c.borderSubtle })}>
-        <Pip w={52} h={56} fill={fill[r.kind]} cut={16} r={12}>
-          <Display size={22} accessibilityRole="text" style={{ color: INK, letterSpacing: 0, lineHeight: 24 }}>{d.day}</Display>
-          <Text variant="caption" style={{ color: INK, lineHeight: 14 }}>{d.month}</Text>
-        </Pip>
-        <View style={{ flex: 1, minWidth: 0 }}>
-          <Text variant="bodyStrong" numberOfLines={2}>{r.title}</Text>
-          <Text variant="caption" tone="textSecondary" numberOfLines={1}>{timelineDetail(r)}</Text>
+      <Pressable key={`${r.kind}-${r.ref_id}`} accessibilityRole="button" accessibilityLabel={`${r.title}. ${detail}. ${d.day} ${d.month} ${r.on_date.slice(0, 4)}.`} accessibilityHint="Opens it" onPress={() => router.push(routeFor(r) as never)}
+        style={({ pressed }) => ({ flexDirection: 'row', gap: space[3], opacity: pressed ? 0.85 : 1 })}>
+        <View style={{ width: 28, alignItems: 'center', paddingTop: 5 }}>
+          <Pip w={16} fill={fill[r.kind]} cut={5} r={5} />
+          {last ? null : <View style={{ flex: 1, width: 2, marginTop: 6, borderRadius: 1, backgroundColor: c.borderStrong, opacity: 0.6 }} />}
+        </View>
+        <View style={{ flex: 1, minWidth: 0, paddingBottom: last ? 0 : space[4], minHeight: 56 }}>
+          <Text variant="small" tone="textSecondary">{longDay(r.on_date)}</Text>
+          <Text numberOfLines={2} style={{ fontFamily: 'DMSans_700Bold', fontSize: 18, lineHeight: 24 }}>{r.title}</Text>
+          {detail ? <Text variant="caption" tone="textSecondary" numberOfLines={1}>{detail}</Text> : null}
         </View>
       </Pressable>
     );
@@ -56,8 +58,8 @@ export default function Timeline() {
       ) : null}
       {groups.map((g) => (
         <View key={g.year} style={{ gap: space[3] }}>
-          <Display size={34} accessibilityRole="header">{g.year}</Display>
-          <Card padding={0}>{g.rows.map((r, i) => line(r, i === g.rows.length - 1))}</Card>
+          <Display size={26} accessibilityRole="header">{g.year}</Display>
+          <View>{g.rows.map((r, i) => line(r, i === g.rows.length - 1))}</View>
         </View>
       ))}
       {q.hasNextPage ? <Button label="Show earlier" kind="secondary" busy={q.isFetchingNextPage} onPress={() => { void q.fetchNextPage(); }} /> : null}

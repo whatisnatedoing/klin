@@ -32,6 +32,8 @@ import { chatChip } from '@/features/streaks/state';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 
+const GLASS_RING = { borderWidth: 1, borderColor: 'rgba(246,237,231,0.3)' } as const;
+
 export default function Chat() {
   const { session, space: mySpace } = useSession();
   const [focused, setFocused] = useState(false);
@@ -149,9 +151,9 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
       {active ? <StatusBar style="light" /> : null}
       <Hero compact>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-          <Avatar name={partnerRealName} path={partnerAvatar} tone="terracotta" size={48} />
+          <Avatar name={partnerRealName} path={partnerAvatar} tone="terracotta" size={56} />
           <View style={{ flex: 1 }}>
-            <Display size={28} accessibilityRole="header" numberOfLines={1} style={{ color: '#F6EDE7' }}>{partner}</Display>
+            <Display size={24} accessibilityRole="header" numberOfLines={1} style={{ color: '#F6EDE7' }}>{partner}</Display>
             <Text variant="small" accessibilityLiveRegion="polite" style={{ color: c.roseFill }}>{chat.partnerTyping ? 'Typing…' : ' '}</Text>
           </View>
           {chip ? (
@@ -160,8 +162,8 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
               <Text variant="caption" style={{ color: '#F6EDE7', fontFamily: 'DMSans_700Bold' }}>{chip.run}</Text>
             </Pressable>
           ) : null}
-          <RoundButton label="Call" kind="glass" size={44} onPress={callMenu}>{(col) => <Glyph name="phone" color={col} size={20} />}</RoundButton>
-          <RoundButton label="Search the chat" kind="glass" size={44} onPress={() => router.push('/chat-search')}>{(col) => <Glyph name="search" color={col} size={20} />}</RoundButton>
+          <RoundButton label="Call" kind="glass" size={44} style={GLASS_RING} onPress={callMenu}>{(col) => <Glyph name="video" color={col} size={20} />}</RoundButton>
+          <RoundButton label="Search the chat" kind="glass" size={44} style={GLASS_RING} onPress={() => router.push('/chat-search')}>{(col) => <Glyph name="search" color={col} size={20} />}</RoundButton>
         </View>
       </Hero>
 
@@ -194,7 +196,7 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
             onEndReached={() => void chat.loadOlder()}
             ListFooterComponent={chat.loadingOlder ? <ActivityIndicator style={{ margin: space[4] }} color={c.textSecondary} accessibilityLabel="Loading earlier messages" /> : undefined}
             renderItem={({ item }) => item.type === 'day'
-              ? <View style={{ alignSelf: 'center', marginVertical: space[4], paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, backgroundColor: c.bgRaised }}><Text variant="caption" tone="textSecondary">{item.label}</Text></View>
+              ? <View style={{ alignSelf: 'center', marginVertical: space[3] }}><Text variant="caption" tone="textSecondary">{item.label}</Text></View>
               : (
                 <Bubble
                   message={item.message}

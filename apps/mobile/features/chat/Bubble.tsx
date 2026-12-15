@@ -6,7 +6,7 @@ import { isMediaKind, mediaWord } from './media';
 import { MediaTile } from './MediaTile';
 import { fraction, voiceClock, voiceLabel } from './voice';
 import { useVoice } from './voice-store';
-import { Glyph } from '@/components/Glyph';
+import { Glyph, Heart } from '@/components/Glyph';
 
 const MINE_BG = '#1E1B24';
 const MINE_FG = '#F6EDE7';
@@ -79,7 +79,7 @@ export function Bubble({ message: m, mine, groupStart, groupEnd, senderName, quo
           ? <Text tone="textTertiary">Message deleted</Text>
           : media ? <MediaTile message={m} />
           : voice ? <VoiceLine id={m.id} durationMs={voiceMs} mine={mine} sending={!!m.local} />
-          : thanks ? (<><Text variant="caption" style={{ color: '#3B2F30' }}>Thank you</Text><Text style={ink}>{m.body}</Text></>)
+          : thanks ? (<View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2] }}><Heart color="#17151C" size={16} /><Text style={[ink, { flexShrink: 1 }]}>{m.body || 'Thank you'}</Text></View>)
           : <Text style={ink}>{m.body}</Text>}
         {m.edited_at && !tomb && !media ? <Text variant="caption" tone="textTertiary" style={mine ? { color: MINE_FG, opacity: 0.7 } : undefined}>Edited</Text> : null}
       </Pressable>

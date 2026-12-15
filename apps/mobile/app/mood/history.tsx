@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button } from '@/components/Button';
+import { Band } from '@/components/Band';
 import { Card } from '@/components/Card';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
@@ -39,11 +39,7 @@ export default function MoodHistory() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/mood'));
 
   return (
-    <Screen footer={<Button label="Back" kind="quiet" onPress={back} />}>
-      <View style={{ gap: space[2] }}>
-        <Display size={44} style={{ marginLeft: -1 }}>{'The last few\nweeks'}</Display>
-        <Text tone="textSecondary">{who === 'me' ? 'Only you can see this page.' : `Only the days ${partner} chose to share with you.`}</Text>
-      </View>
+    <Screen tone="sage" band={<Band title="The last few weeks" lead={who === 'me' ? 'Only you can see this page.' : `Only the days ${partner} chose to share with you.`} onBack={back} />}>
 
       <Segmented label="Whose check-ins" value={who} onChange={setWho} options={[{ value: 'me', label: 'You' }, { value: 'them', label: partner }]} />
 

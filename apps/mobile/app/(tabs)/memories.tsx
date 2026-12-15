@@ -1,16 +1,19 @@
 import { PageSafe } from '@/components/Screen';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
+import { useIsFocused, useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
 import { Button } from '@/components/Button';
-import { Header } from '@/components/Header';
-import { Segmented } from '@/components/Segmented';
+import { Display } from '@/components/Display';
+import { Glyph } from '@/components/Glyph';
+import { RoundButton } from '@/components/RoundButton';
 import { useTabInset } from '@/components/TabBar';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
 import { MemoryCard } from '@/features/memories/MemoryCard';
 import { useMemories } from '@/features/memories/hooks';
 import { gallery } from '@/features/memories/list';
+import { Hero } from '@/features/home/Hero';
 import { useSession } from '@/features/session/SessionProvider';
 import { useTheme } from '@/lib/theme';
 
@@ -22,7 +25,8 @@ export default function Memories() {
 
 function Vault({ meId, relationshipId, partner }: { meId: string; relationshipId: string; partner: string }) {
   const router = useRouter();
-  const { c, space } = useTheme();
+  const { c, space, radius } = useTheme();
+  const focused = useIsFocused();
   const inset = useTabInset();
   const [favouritesOnly, setFavouritesOnly] = useState(false);
   const q = useMemories({ relationshipId, meId, favouritesOnly });
@@ -34,20 +38,35 @@ function Vault({ meId, relationshipId, partner }: { meId: string; relationshipId
   const { writable } = useSession();
   const add = () => router.push('/memory/new');
   return (
-    <PageSafe edges={['top', 'left', 'right']}>
+    <PageSafe edges={['left', 'right']}>
+      {focused ? <StatusBar style="light" /> : null}
+      <Hero>
+        <View style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[2] }}>
+          {writable ? <RoundButton label="Add a memory" kind="ink" size={44} onPress={add} style={{ backgroundColor: c.roseFill }}>{() => <Glyph name="plus" color="#17151C" size={20} />}</RoundButton> : null}
+        </View>
+        <Display size={40} accessibilityRole="header" style={{ color: '#F6EDE7', marginTop: space[4] }}>Memories</Display>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Show" style={{ flexDirection: 'row', gap: space[2], marginTop: space[4] }}>
+          {([{ value: 'all', label: 'All' }, { value: 'hearted', label: 'Hearted' }, { value: 'albums', label: 'Albums' }] as const).map((o) => {
+            const on = o.value === (favouritesOnly ? 'hearted' : 'all');
+            return (
+              <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} hitSlop={{ top: 6, bottom: 6 }}
+                onPress={() => { if (o.value === 'albums') router.push('/albums'); else setFavouritesOnly(o.value === 'hearted'); }}
+                style={{ height: 32, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.roseFill : 'rgba(246,237,231,0.14)' }}>
+                <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: on ? '#17151C' : '#F6EDE7' }}>{o.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </Hero>
       <FlatList
         data={items}
         keyExtractor={(i) => i.key}
-        contentContainerStyle={{ padding: space[5], paddingBottom: inset, flexGrow: 1 }}
+        contentContainerStyle={{ padding: space[4], paddingTop: space[4], paddingBottom: inset, flexGrow: 1 }}
         refreshControl={<RefreshControl refreshing={q.isRefetching && !q.isFetchingNextPage} onRefresh={() => void q.refetch()} tintColor={c.textSecondary} />}
         onEndReachedThreshold={0.5}
         onEndReached={() => { if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage(); }}
         ListHeaderComponent={
-          <View style={{ gap: space[4], marginBottom: space[5] }}>
-            <Header title="Memories" action={writable ? { label: 'Add a memory', onPress: add } : undefined} />
-            <Segmented label="Show" value={favouritesOnly ? 'hearted' : 'all'} onChange={(v) => { if (v === 'albums') router.push('/albums'); else setFavouritesOnly(v === 'hearted'); }} options={[{ value: 'all', label: 'All' }, { value: 'hearted', label: 'Hearted' }, { value: 'albums', label: 'Albums' }]} />
-            {q.isError ? <Notice>Memories could not load. Pull down to try again.</Notice> : null}
-          </View>
+          q.isError ? <View style={{ marginBottom: space[4] }}><Notice>Memories could not load. Pull down to try again.</Notice></View> : undefined
         }
         ListEmptyComponent={
           q.isPending ? <View style={{ paddingVertical: space[8] }}><ActivityIndicator color={c.textSecondary} accessibilityLabel="Loading memories" /></View>

@@ -1,23 +1,18 @@
 import { View } from 'react-native';
 import { Card } from '@/components/Card';
 import { Glyph, Heart } from '@/components/Glyph';
-import { Pip } from '@/components/Pip';
 import { Text } from '@/components/Text';
 import { fullDay } from '@/features/calendar/schedule';
 import { useTheme } from '@/lib/theme';
 import { dateBlock, excerpt, headline, type DiaryEntry } from './state';
 
-/** The date, set in a small cell like the corner of a page. A rose cell when the page is shared, plain when only the writer can see it. */
-export function DateBlock({ day, shared }: { day: string; shared: boolean }) {
-  const { c } = useTheme();
+/** The date as a small column: the day in Outfit, the month under it. */
+export function DateBlock({ day }: { day: string; shared?: boolean }) {
   const d = dateBlock(day);
-  const ink = shared ? c.roseOnFill : c.textPrimary;
   return (
-    <View aria-hidden>
-      <Pip w={56} h={64} fill={shared ? c.roseFill : c.bgSunken} cut={18} r={12}>
-        <Text variant="title1" style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 28, lineHeight: 30, color: ink }}>{d.day}</Text>
-        <Text variant="caption" style={{ color: shared ? c.roseOnFill : c.textSecondary }}>{d.month}</Text>
-      </Pip>
+    <View aria-hidden style={{ width: 44, alignItems: 'center' }}>
+      <Text style={{ fontFamily: 'Outfit_600SemiBold', fontSize: 26, lineHeight: 28, letterSpacing: -0.8 }}>{d.day}</Text>
+      <Text variant="small" tone="textSecondary" style={{ fontSize: 13, lineHeight: 18 }}>{d.month}</Text>
     </View>
   );
 }
@@ -29,17 +24,19 @@ export function EntryCard({ entry, meId, partnerName, onPress, line }: { entry: 
   const shared = entry.visibility === 'shared';
   const who = mine ? 'You' : partnerName;
   const text = line ?? excerpt(entry);
-  const state = shared ? (mine ? 'Shared' : `From ${partnerName}`) : 'Only you';
+  const state = shared ? (mine ? `Shared with ${partnerName}` : `From ${partnerName}`) : 'Only you can see this';
   return (
-    <Card padding={14} onPress={onPress} label={`${fullDay(entry.entry_on)}. ${headline(entry)}. ${who}. ${state}.${entry.favourite && mine ? ' Favourite.' : ''}`} hint="Opens the entry">
-      <View style={{ flexDirection: 'row', gap: space[4] }}>
+    <Card padding={14} onPress={onPress} label={`${fullDay(entry.entry_on)}. ${headline(entry)}. ${who}. ${shared ? (mine ? 'Shared' : `From ${partnerName}`) : 'Only you'}.${entry.favourite && mine ? ' Favourite.' : ''}`} hint="Opens the entry" style={{ paddingHorizontal: 16 }}>
+      <View style={{ flexDirection: 'row', gap: space[4], alignItems: 'flex-start' }}>
         <DateBlock day={entry.entry_on} shared={shared} />
-        <View style={{ flex: 1, gap: 4 }}>
-          <Text variant="bodyStrong" numberOfLines={2}>{headline(entry)}</Text>
-          {text ? <Text variant="small" tone="textSecondary" numberOfLines={2}>{text}</Text> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: 2 }}>
-            {!shared ? <Glyph name="lock" color={c.textTertiary} size={14} /> : null}
-            <Text variant="caption" tone="textTertiary">{state}</Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 }} numberOfLines={2}>{headline(entry)}</Text>
+          {text ? <Text variant="small" tone="textSecondary" numberOfLines={2} style={{ fontSize: 14, lineHeight: 20 }}>{text}</Text> : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: 6 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 3, borderRadius: 12, backgroundColor: c.bgSunken, flexShrink: 1 }}>
+              {shared ? <Heart color={c.textSecondary} size={11} /> : <Glyph name="lock" color={c.textSecondary} size={13} />}
+              <Text variant="caption" tone="textSecondary" numberOfLines={1} style={{ fontFamily: 'DMSans_500Medium', flexShrink: 1 }}>{state}</Text>
+            </View>
             {entry.favourite && mine ? <Heart color={c.roseText} size={13} /> : null}
           </View>
         </View>

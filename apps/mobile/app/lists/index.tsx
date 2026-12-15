@@ -4,12 +4,15 @@ import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
 import { CellMeter } from '@/components/CellMeter';
-import { Display } from '@/components/Display';
+import { Glyph } from '@/components/Glyph';
+import { Pip } from '@/components/Pip';
+import { RoundButton } from '@/components/RoundButton';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { PlanIcon } from '@/features/plan/Icons';
 import { useCounts, useListActions, useLists, useListsLive } from '@/features/lists/hooks';
 import { LIST_TITLE_MAX, LISTS_PER_SPACE, summary, titleProblem } from '@/features/lists/state';
 import { useSession } from '@/features/session/SessionProvider';
@@ -28,6 +31,7 @@ export default function Lists() {
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
   const rows = lists.data ?? [];
+  const plates = [c.roseFill, c.terracottaFill, c.sageFill];
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
 
   const make = async () => {
@@ -43,7 +47,7 @@ export default function Lists() {
   };
 
   return (
-    <Screen band={<Band title="Lists" onBack={back} />} footer={adding ? undefined : <Button label="New list" arrow onPress={() => setAdding(true)} disabled={rows.length >= LISTS_PER_SPACE} />}>
+    <Screen band={<Band title="Lists" lead="Shared, so nothing gets forgotten." onBack={back} right={<RoundButton label="New list" kind="glass" size={44} onPress={() => setAdding(true)} disabled={rows.length >= LISTS_PER_SPACE || adding}>{(col) => <Glyph name="plus" color={col} size={20} />}</RoundButton>} />}>
       {lists.isError ? <Notice>The lists could not load. Check your connection and open this again.</Notice> : null}
       {error ? <Notice>{error}</Notice> : null}
       {adding ? (
@@ -63,14 +67,23 @@ export default function Lists() {
           <Text tone="textSecondary" style={{ marginTop: 4 }}>Make one for the shopping, a trip, or the things you keep forgetting. You can both add to it and tick things off.</Text>
         </Card>
       ) : (
-        <View style={{ gap: space[3] }}>
-          {rows.map((l) => {
-            const line = counts.isSuccess ? summary(counts.data.get(l.id)) : '';
+        <View style={{ gap: space[2] }}>
+          {rows.map((l, n) => {
+            const count = counts.isSuccess ? counts.data.get(l.id) : undefined;
+            const line = counts.isSuccess ? summary(count) : '';
+            const done = count?.done ?? 0;
+            const total = (count?.open ?? 0) + done;
             return (
-              <Card key={l.id} padding={18} onPress={() => router.push({ pathname: '/lists/[id]', params: { id: l.id } })} label={`${l.title}. ${line}`} hint="Opens the list">
-                <Display size={26} accessibilityRole="text" numberOfLines={2}>{l.title}</Display>
-                {counts.isSuccess ? <View style={{ marginTop: space[3] }}><CellMeter done={counts.data.get(l.id)?.done ?? 0} total={(counts.data.get(l.id)?.open ?? 0) + (counts.data.get(l.id)?.done ?? 0)} cells={6} height={16} gap={4} filled={c.roseFill} empty={c.bgSunken} /></View> : null}
-                {line ? <Text variant="small" tone="textSecondary" style={{ marginTop: space[2] }}>{line}</Text> : null}
+              <Card key={l.id} padding={0} onPress={() => router.push({ pathname: '/lists/[id]', params: { id: l.id } })} label={`${l.title}. ${line}`} hint="Opens the list" style={{ borderRadius: 22 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, paddingHorizontal: 16 }}>
+                  <Pip w={40} fill={plates[n % plates.length] as string} cut={10} r={12}><PlanIcon name="list" color={c.roseOnFill} size={20} /></Pip>
+                  <View style={{ flex: 1, minWidth: 0, gap: 1 }}>
+                    <Text accessibilityRole="text" numberOfLines={2} style={{ fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 }}>{l.title}</Text>
+                    {line ? <Text variant="small" tone="textSecondary" numberOfLines={1} style={{ fontSize: 13, lineHeight: 18 }}>{line}</Text> : null}
+                    {total > 0 ? <View style={{ marginTop: 6 }}><CellMeter done={done} total={total} cells={6} height={8} gap={3} filled={c.roseFill} empty={c.bgSunken} /></View> : null}
+                  </View>
+                  <Glyph name="chevronRight" color={c.textPrimary} size={18} />
+                </View>
               </Card>
             );
           })}

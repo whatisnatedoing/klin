@@ -29,7 +29,7 @@ export default function Calls() {
     <Screen band={<Band title="Calls" lead="Calls are not recorded. Only that they happened is kept." onBack={back} />}>
       {q.isError ? <Notice>Calls could not load. Check your connection and open this again.</Notice> : null}
       {q.isPending || q.isError ? null : rows.length === 0 ? (
-        <Card padding={24} label="No calls yet"><Text variant="title3">No calls yet</Text><Text tone="textSecondary" style={{ marginTop: 4 }}>Call {partner} from the phone button in Chat.</Text></Card>
+        <Card padding={24} label="No calls yet"><Text variant="title3">No calls yet</Text><Text tone="textSecondary" style={{ marginTop: 4 }}>Call {partner} from Chat.</Text></Card>
       ) : (
         <Card padding={0}>
           {rows.map((r, n) => {

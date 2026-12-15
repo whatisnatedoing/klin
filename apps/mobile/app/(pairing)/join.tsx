@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 import { extractInviteCode } from '@klin/validation';
@@ -7,12 +6,10 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { useTheme } from '@/lib/theme';
+import { StepBand } from '@/features/onboarding/StepBand';
 
 export default function Join() {
   const router = useRouter();
-  const { space } = useTheme();
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
 
@@ -27,11 +24,10 @@ export default function Join() {
   };
 
   return (
-    <Screen footer={<Button label="Continue" arrow onPress={() => next()} />}>
-      <View style={{ gap: space[2] }}>
-        <Text variant="title1">Enter your partner's code</Text>
-        <Text tone="textSecondary">They can find it in Klin under "Invite my partner". You can paste the whole message they sent.</Text>
-      </View>
+    <Screen
+      band={<StepBand title="Enter your partner's code" lead={'They can find it in Klin under "Invite my partner". You can paste the whole message they sent.'} />}
+      footer={<Button label="Continue" arrow onPress={() => next()} />}
+    >
       {error ? <Notice>{error}</Notice> : null}
       <Field label="Code" value={value} onChangeText={(v) => { setValue(v); setError(null); }} autoCapitalize="characters" autoCorrect={false} autoFocus placeholder="K7M2P 9XQTA" returnKeyType="go" onSubmitEditing={() => next()} />
       <Button label="Paste from clipboard" kind="secondary" onPress={paste} />

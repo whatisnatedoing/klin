@@ -5,7 +5,8 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Cell } from '@/components/Cell';
 import { Display } from '@/components/Display';
-import { Glyph, Heart } from '@/components/Glyph';
+import Svg, { Path } from 'react-native-svg';
+import { Glyph } from '@/components/Glyph';
 import { Orb } from '@/components/Orb';
 import { Rings } from '@/components/Rings';
 import { Text } from '@/components/Text';
@@ -34,14 +35,16 @@ function Body() {
       <StatusBar style="light" />
       {h > 0 ? <Orb width={width} height={h} /> : null}
       <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, gap: 20 }}>
-        <Wordmark width={92} color={CREAM} />
+        <Wordmark width={104} color={CREAM} />
 
         {/* Four cells, in the brand's colours. Nothing to tap: it is only the first look of the app. */}
         <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flex: 1, flexDirection: 'row', gap: 10 }}>
           <View style={{ flex: 1, gap: 10 }}>
             <Cell fill={ROSE} behind={c.bgCanvas} padding={0} style={{ flex: 1.7 }}>
               <Rings color={INK} opacity={0.14} step={28} rings={5} />
-              <View style={{ flex: 1, padding: 18, justifyContent: 'flex-end' }}><Heart color={INK} size={40} /></View>
+              <View style={{ flex: 1, padding: 18, justifyContent: 'flex-end' }}><Svg width={28} height={28} viewBox="0 0 24 24" fill="none" stroke={INK} strokeWidth={1.75} strokeLinejoin="round">
+                <Path d="M12 20.5s-7.5-4.6-7.5-10.4A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.5c0 5.8-7.5 10.4-7.5 10.4z" />
+              </Svg></View>
             </Cell>
             <Cell fill={SAGE} behind={c.bgCanvas} padding={0} style={{ flex: 1 }}>
               <Rings color={INK} opacity={0.16} step={22} rings={4} corner="bl" />

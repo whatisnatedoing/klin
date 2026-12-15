@@ -1,16 +1,20 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { Cell } from '@/components/Cell';
 import { Display } from '@/components/Display';
 import { Field } from '@/components/Field';
 import { Glyph } from '@/components/Glyph';
 import { Notice } from '@/components/Notice';
+import { Rings } from '@/components/Rings';
+import { RoundButton } from '@/components/RoundButton';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
+import { PlanIcon } from '@/features/plan/Icons';
 import { useSession } from '@/features/session/SessionProvider';
 import { useSurpriseActions, useSurprises } from '@/features/surprises/hooks';
 import { BODY_MAX, bodyProblem, choicesFor, forMe, lineFor, parseWhen, promise, sent, waiting, type Surprise } from '@/features/surprises/state';
@@ -21,7 +25,7 @@ type When = 'evening' | 'morning' | 'week' | 'custom';
 
 export default function Surprises() {
   const router = useRouter();
-  const { c, space, radius } = useTheme();
+  const { c, space, radius, dark } = useTheme();
   const { session, space: mySpace } = useSession();
   const meId = session?.user.id ?? '';
   const partner = mySpace?.partnerNickname ?? mySpace?.partnerName ?? 'your partner';
@@ -36,6 +40,7 @@ export default function Surprises() {
   const [d, setD] = useState(''), [m, setM] = useState(''), [y, setY] = useState(''), [h, setH] = useState('9'), [mi, setMi] = useState('00');
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
+  const [composing, setComposing] = useState(false);
 
   const rows = q.data ?? [];
   const choices = choicesFor(now);
@@ -56,7 +61,7 @@ export default function Surprises() {
     setError(null); setDone(null);
     try {
       await act.schedule.mutateAsync({ relationshipId: mySpace.id, forMe: mine, body, at });
-      setBody(''); setDone(promise(mine, partner, at));
+      setBody(''); setDone(promise(mine, partner, at)); setComposing(false);
     } catch (e) { setError(dbMessage(e as never)); }
   };
   const remove = async (id: string) => { try { await act.remove.mutateAsync(id); } catch (e) { setError(dbMessage(e as never)); } };
@@ -85,19 +90,51 @@ export default function Surprises() {
       </View>
     </Card>
   );
-  const section = (title: string, list: Surprise[], canRemove: (s: Surprise) => boolean) => list.length === 0 ? null : (
-    <View key={title} style={{ gap: space[3] }}>
-      <Display size={24} accessibilityRole="header">{title}</Display>
-      {list.map((s) => item(s, canRemove(s)))}
+  const cell = (s: Surprise, kind: 'waiting' | 'arrived') => {
+    const line = lineFor(s, meId, partner);
+    const ink = kind === 'waiting';
+    const fg = ink ? '#F6EDE7' : '#17151C';
+    return (
+      <Cell key={s.id} fill={ink ? (dark ? '#221F28' : '#1E1B24') : c.terracottaFill} ring={ink && dark} cut={34} radius={28} padding={18} label={`${line}. ${s.body}`} style={{ minHeight: 130, justifyContent: 'space-between', gap: space[5] }}>
+        <Rings color={ink ? '#F6EDE7' : '#17151C'} opacity={ink ? 0.12 : 0.1} step={44} rings={5} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+          {ink ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 32, paddingHorizontal: 14, borderRadius: 16, backgroundColor: c.roseFill }}>
+              <Glyph name="lock" color={c.roseOnFill} size={16} />
+              <Text variant="small" style={{ color: c.roseOnFill }}>Only you can see this</Text>
+            </View>
+          ) : <PlanIcon name="gift" color={fg} size={22} />}
+          {ink || s.author_id === meId ? (
+            <RoundButton label="Take it back" kind={ink ? 'glass' : 'quiet'} size={44} onPress={() => { void remove(s.id); }} style={{ marginRight: -8, marginTop: -6 }}>{() => <Glyph name="close" color={fg} size={18} />}</RoundButton>
+          ) : null}
+        </View>
+        <View style={{ gap: 2 }}>
+          <Display size={24} soft accessibilityRole="text" selectable style={{ color: fg, lineHeight: 30 }}>{s.body}</Display>
+          <Text variant="small" style={{ color: ink ? 'rgba(246,237,231,0.7)' : '#17151C' }}>{line}</Text>
+        </View>
+      </Cell>
+    );
+  };
+  const section = (title: string, list: Surprise[], render: (s: Surprise) => ReactNode) => list.length === 0 ? null : (
+    <View key={title} style={{ gap: space[2] }}>
+      <Display size={24} accessibilityRole="header" style={{ marginBottom: space[1] }}>{title}</Display>
+      {list.map(render)}
     </View>
   );
+  const arrived = forMe(rows, meId, now);
+  const waits = waiting(rows, meId, now);
+  const gone = sent(rows, meId, now);
+  const add = () => { setDone(null); setComposing(true); };
 
   return (
-    <Screen band={<Band title="Little surprises" onBack={back} />}>
-
+    <Screen band={<Band title="Surprises" lead="Hidden until the day." onBack={back} right={<RoundButton label="Plan a surprise" kind="glass" size={44} onPress={add}>{(col) => <Glyph name="plus" color={col} size={20} />}</RoundButton>} />} footer={composing ? undefined : <Button label="Plan a surprise" arrow onPress={add} />}>
       {q.isError ? <Notice>Your surprises could not load. Check your connection and open this again.</Notice> : null}
       {!active ? <Notice>{`Surprises for ${partner} need the two of you to be together in Klin. You can still set a reminder for yourself.`}</Notice> : null}
+      {done && !composing ? <Text variant="small" tone="statusSuccessText" accessibilityLiveRegion="polite">{done}</Text> : null}
 
+      {composing ? (
+        <>
+      <Card padding={16} label="Plan a surprise">
       <View style={{ gap: space[4] }}>
         <Segmented label="Who is it for" value={mine ? 'me' : 'them'} onChange={(v) => { setMine(v === 'me'); setDone(null); }}
           options={[{ value: 'them', label: active ? partner : 'Partner' }, { value: 'me', label: 'Me, a reminder' }]} />
@@ -123,13 +160,25 @@ export default function Surprises() {
           </View>
         ) : null}
         {error ? <Notice>{error}</Notice> : null}
-        {done ? <Text variant="small" tone="statusSuccessText" accessibilityLiveRegion="polite">{done}</Text> : null}
-        <Button label={mine ? 'Remind me' : 'Leave it'} arrow onPress={() => { void leave(); }} busy={act.schedule.isPending} disabled={body.trim().length === 0 || (!mine && !active)} />
+        <View style={{ flexDirection: 'row', gap: space[3] }}>
+          <Button label={mine ? 'Remind me' : 'Leave it'} onPress={() => { void leave(); }} busy={act.schedule.isPending} disabled={body.trim().length === 0 || (!mine && !active)} />
+          <Button label="Cancel" kind="quiet" onPress={() => { setComposing(false); setError(null); }} disabled={act.schedule.isPending} />
+        </View>
       </View>
+      </Card>
+        </>
+      ) : null}
 
-      {section('For you', forMe(rows, meId, now), (s) => s.author_id === meId)}
-      {section('Waiting', waiting(rows, meId, now), () => true)}
-      {section('Sent', sent(rows, meId, now), () => false)}
+      {!composing && !q.isPending && !q.isError && rows.length === 0 ? (
+        <Card padding={24} label="Nothing planned yet">
+          <Text variant="title3">Nothing planned yet</Text>
+          <Text tone="textSecondary" style={{ marginTop: 4 }}>Leave a note for {partner} to find on the day, or a reminder for yourself.</Text>
+        </Card>
+      ) : null}
+
+      {section('For you', arrived, (s) => cell(s, 'arrived'))}
+      {section('Waiting', waits, (s) => cell(s, 'waiting'))}
+      {section('Sent', gone, (s) => item(s, false))}
     </Screen>
   );
 }

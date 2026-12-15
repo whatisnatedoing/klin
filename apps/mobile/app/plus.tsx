@@ -4,10 +4,14 @@ import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
+import { Cell } from '@/components/Cell';
+import { Display } from '@/components/Display';
+import { Pip } from '@/components/Pip';
 import { Notice } from '@/components/Notice';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { PlanIcon, type PlanIconName } from '@/features/plan/Icons';
 import { useLimits, useMyPlan } from '@/features/plus/hooks';
 import { buy, manageUrl, offers, restore, sellable, type Offer } from '@/features/plus/purchases';
 import { comparison, headline, storageLine, usedFraction } from '@/features/plus/state';
@@ -17,6 +21,9 @@ import { legalLinks, openLegal } from '@/lib/legal';
 import { useTheme } from '@/lib/theme';
 
 /** What Free and Plus hold, and a way to buy Plus. Prices come from the store, never from this app. */
+const PERIOD_NAME: Record<string, string> = { 'a year': 'Yearly', 'a month': 'Monthly', 'a week': 'Weekly' };
+const ROW_ICONS: { icon: PlanIconName; tile: 'rose' | 'terracotta' | 'sage' }[] = [{ icon: 'spark', tile: 'rose' }, { icon: 'clock', tile: 'terracotta' }, { icon: 'star', tile: 'sage' }];
+
 export default function Plus() {
   const router = useRouter();
   const qc = useQueryClient();
@@ -87,34 +94,54 @@ export default function Plus() {
       ) : null}
 
       {rows.length > 0 ? (
-        <Card padding={0}>
-          <View style={{ flexDirection: 'row', padding: space[4], gap: space[2] }}>
-            <Text variant="small" tone="textSecondary" style={{ flex: 1.4 }}> </Text>
-            <Text variant="small" tone="textSecondary" style={{ flex: 1 }}>Free</Text>
-            <Text variant="small" style={{ flex: 1, fontFamily: 'DMSans_700Bold' }}>Plus</Text>
-          </View>
-          {rows.map((r) => (
-            <View key={r.what} accessible accessibilityLabel={`${r.what}. Free: ${r.free}. Plus: ${r.plus}.`} style={{ flexDirection: 'row', padding: space[4], gap: space[2], borderTopWidth: 1, borderTopColor: c.borderSubtle }}>
-              <Text style={{ flex: 1.4 }}>{r.what}</Text>
-              <Text tone="textSecondary" style={{ flex: 1 }}>{r.free}</Text>
-              <Text style={{ flex: 1 }}>{r.plus}</Text>
-            </View>
-          ))}
-        </Card>
+        <View style={{ gap: space[2] }}>
+          {rows.map((r, n) => {
+            const look = ROW_ICONS[n % ROW_ICONS.length]!;
+            const fill = look.tile === 'rose' ? c.roseFill : look.tile === 'terracotta' ? c.terracottaFill : c.sageFill;
+            return (
+              <Card key={r.what} padding={0} style={{ borderRadius: 22 }}>
+                <View accessible accessibilityLabel={`${r.what}. Free: ${r.free}. Plus: ${r.plus}.`} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, paddingHorizontal: 16 }}>
+                  <Pip w={40} fill={fill} cut={10} r={12}><PlanIcon name={look.icon} color={c.roseOnFill} size={20} /></Pip>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 }}>{r.what}</Text>
+                    <Text variant="small" tone="textSecondary">{`Free: ${r.free}. Plus: ${r.plus}.`}</Text>
+                  </View>
+                </View>
+              </Card>
+            );
+          })}
+        </View>
       ) : null}
 
       {p?.plan === 'free' ? (
         canSell ? (
           <View style={{ gap: space[3] }}>
-            {store.isPending ? null : !store.data || store.data.length === 0 ? <Notice kind="info">Plus is not on sale in your store yet.</Notice> : store.data.map((o) => (
-              <Card key={o.id} padding={18}>
-                <Text variant="title3">{o.period ? `${o.price} ${o.period}` : o.price}</Text>
-                {o.trial ? <Text variant="small" tone="textSecondary">{`Starts with ${o.trial}`}</Text> : null}
-                <View style={{ marginTop: space[3] }}><Button label={o.trial ? 'Start free trial' : `Subscribe for ${o.price}`} onPress={() => { void subscribe(o); }} busy={busy === o.id} disabled={busy !== null} /></View>
-              </Card>
-            ))}
+            {store.isPending ? null : !store.data || store.data.length === 0 ? <Notice kind="info">Plus is not on sale in your store yet.</Notice> : (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[3] }}>
+                {store.data.map((o, n) => {
+                  const ink = n % 2 === 1;
+                  const fg = ink ? '#F6EDE7' : c.roseOnFill;
+                  const soft = ink ? 'rgba(246,237,231,0.8)' : c.roseOnFill;
+                  const action = o.trial ? 'Start free trial' : `Subscribe for ${o.price}`;
+                  return (
+                    <View key={o.id} style={{ flexBasis: '47%', flexGrow: 1, opacity: busy !== null && busy !== o.id ? 0.6 : 1 }}>
+                      <Cell fill={ink ? '#1E1B24' : c.roseFill} ring={false} cut={22} radius={22} padding={16} onPress={() => { if (busy === null) void subscribe(o); }}
+                        label={`${action}. ${o.period ? `${o.price} ${o.period}` : o.price}.${o.trial ? ` Starts with ${o.trial}.` : ''}`} hint="Opens the store to confirm" style={{ minHeight: 120, justifyContent: 'space-between' }}>
+                        <Text variant="small" style={{ color: soft, fontFamily: 'DMSans_500Medium' }}>{PERIOD_NAME[o.period] ?? o.title}</Text>
+                        <View style={{ gap: 2, marginTop: space[2] }}>
+                          <Display size={24} accessibilityRole="text" style={{ color: fg }}>{o.price}</Display>
+                          {o.period ? <Text variant="small" style={{ color: soft }}>{o.period}</Text> : null}
+                          {o.trial ? <Text variant="small" style={{ color: soft }}>{`Starts with ${o.trial}`}</Text> : null}
+                        </View>
+                        <Text variant="small" style={{ color: fg, fontFamily: 'DMSans_700Bold', marginTop: space[2] }}>{busy === o.id ? 'One moment…' : action}</Text>
+                      </Cell>
+                    </View>
+                  );
+                })}
+              </View>
+            )}
             <Text variant="small" tone="textSecondary">You confirm in the store before anything is charged. It renews until you cancel, which you can do any time in your store account. Nothing is taken from you if you back out.</Text>
-            <Button label="Restore a purchase" kind="secondary" onPress={() => { void restoreIt(); }} busy={busy === 'restore'} disabled={busy !== null} />
+            <Button label="Restore a purchase" kind="quiet" onPress={() => { void restoreIt(); }} busy={busy === 'restore'} disabled={busy !== null} />
           </View>
         ) : (
           <Notice kind="info">{inExpoGo() ? 'Plus can be bought in the development build or the released app, not in Expo Go.' : 'Plus is not on sale yet.'}</Notice>

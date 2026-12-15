@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { otpCode } from '@klin/validation';
 import { Button } from '@/components/Button';
@@ -8,14 +7,12 @@ import { Notice } from '@/components/Notice';
 import { AuthShell } from '@/components/AuthShell';
 import { resendSignupCode, verifyCode } from '@/features/auth/api';
 import { authMessage } from '@/lib/errors';
-import { useTheme } from '@/lib/theme';
 
 const COOLDOWN = 30;
 
 export default function Verify() {
   const { email = '' } = useLocalSearchParams<{ email?: string }>();
   const router = useRouter();
-  const { space } = useTheme();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -46,7 +43,12 @@ export default function Verify() {
   };
 
   return (
-    <AuthShell title="Check your email" lead={`We sent a 6 digit code to ${email}. It works for an hour.`} footer={<Button label="Confirm" arrow onPress={() => submit()} busy={busy} />}>
+    <AuthShell title="Check your email" lead={`We sent a 6 digit code to ${email}. It works for an hour.`} footer={
+      <>
+        <Button label="Confirm" arrow onPress={() => submit()} busy={busy} />
+        <Button label={wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'} kind="quiet" disabled={wait > 0} onPress={resend} />
+      </>
+    }>
       {error ? <Notice>{error}</Notice> : null}
       {info ? <Notice kind="success">{info}</Notice> : null}
       <Field
@@ -54,10 +56,7 @@ export default function Verify() {
         keyboardType="number-pad" autoComplete="one-time-code" textContentType="oneTimeCode" maxLength={6} autoFocus
         hint="No email? Check spam, or the address may already have an account. Try signing in, or reset your password."
       />
-      <View style={{ gap: space[2] }}>
-        <Button label={wait > 0 ? `Send a new code in ${wait}s` : 'Send a new code'} kind="secondary" disabled={wait > 0} onPress={resend} />
-        <Button label="Use a different email" kind="quiet" onPress={() => router.replace('/register')} />
-      </View>
+      <Button label="Use a different email" kind="quiet" onPress={() => router.replace('/register')} style={{ alignSelf: 'flex-start', paddingLeft: 4 }} />
     </AuthShell>
   );
 }

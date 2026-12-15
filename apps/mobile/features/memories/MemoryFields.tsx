@@ -39,13 +39,13 @@ export function MemoryFields({ f, onEdit }: { f: ReturnType<typeof useMemoryFiel
   return (
     <View style={{ gap: space[4] }}>
       <Field label="Title (optional)" value={f.title} onChangeText={(v) => { onEdit(); f.setTitle(v); }} autoCapitalize="sentences" maxLength={120} placeholder="Lagos weekend" />
-      <Field label="What happened" value={f.caption} onChangeText={(v) => { onEdit(); f.setCaption(v); }} autoCapitalize="sentences" multiline textAlignVertical="top" style={{ minHeight: 110, paddingTop: space[3] }} maxLength={4000} placeholder="The words you want to keep" />
-      <Field label="Place (optional)" value={f.place} onChangeText={(v) => { onEdit(); f.setPlace(v); }} autoCapitalize="words" maxLength={120} />
       <View style={{ flexDirection: 'row', gap: space[3] }}>
         <View style={{ flex: 1 }}><Field label="Day" value={f.day} onChangeText={digits(f.setDay, 2)} keyboardType="number-pad" maxLength={2} placeholder="DD" /></View>
         <View style={{ flex: 1 }}><Field label="Month" value={f.month} onChangeText={digits(f.setMonth, 2)} keyboardType="number-pad" maxLength={2} placeholder="MM" /></View>
         <View style={{ flex: 1.4 }}><Field label="Year" value={f.year} onChangeText={digits(f.setYear, 4)} keyboardType="number-pad" maxLength={4} placeholder="YYYY" /></View>
       </View>
+      <Field label="Place (optional)" value={f.place} onChangeText={(v) => { onEdit(); f.setPlace(v); }} autoCapitalize="words" maxLength={120} placeholder="Lagos" />
+      <Field label="Your words" value={f.caption} onChangeText={(v) => { onEdit(); f.setCaption(v); }} autoCapitalize="sentences" multiline textAlignVertical="top" style={{ minHeight: 110, paddingTop: space[3] }} maxLength={4000} placeholder="What do you want to remember?" />
     </View>
   );
 }

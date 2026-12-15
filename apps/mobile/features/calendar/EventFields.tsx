@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import type { CalendarEventRow, EventKind, EventRepeat, EventVisibility } from '@klin/types';
-import { Choice } from '@/components/Choice';
 import { Field } from '@/components/Field';
 import { Text } from '@/components/Text';
 import { useTheme } from '@/lib/theme';
@@ -58,6 +57,27 @@ export function useEventFields(initial?: CalendarEventRow, day?: string, startTi
     sh, setSh, smin, setSmin, eh, setEh, emin, setEmin, repeat, setRepeat, remind, setRemind, location, setLocation, notes, setNotes, check };
 }
 
+/** A row of single-choice pills that wraps: the chosen one is filled Ink, the others sit on paper. */
+function Choice<T extends string>({ label, options, value, onChange, disabled }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; disabled?: boolean }) {
+  const { c, radius, space } = useTheme();
+  return (
+    <View style={{ gap: space[2] }}>
+      <Text variant="bodyStrong">{label}</Text>
+      <View accessibilityRole="radiogroup" accessibilityLabel={label} style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        {options.map((o) => {
+          const on = o.value === value;
+          return (
+            <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on, disabled: !!disabled }} disabled={disabled} onPress={() => onChange(o.value)}
+              style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: space[4], borderRadius: radius.pill, borderWidth: on ? 0 : 1, borderColor: c.borderStrong, backgroundColor: on ? c.actionPrimaryBg : c.bgRaised, opacity: disabled ? 0.5 : 1 }}>
+              <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: on ? c.actionPrimaryText : c.textPrimary }}>{o.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
 export function EventFields({ f, onEdit, canChangeVisibility = true }: { f: ReturnType<typeof useEventFields>; onEdit: () => void; canChangeVisibility?: boolean }) {
   const { c, space } = useTheme();
   const digits = (set: (v: string) => void, max: number) => (v: string) => { onEdit(); set(v.replace(/\D/g, '').slice(0, max)); };
@@ -69,11 +89,6 @@ export function EventFields({ f, onEdit, canChangeVisibility = true }: { f: Retu
   return (
     <View style={{ gap: space[5] }}>
       <Field label="Title" value={f.title} onChangeText={text(f.setTitle)} autoCapitalize="sentences" maxLength={120} placeholder="Dinner at Nkoyo" />
-      <Choice label="What kind" options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} value={f.kind} onChange={(v) => { onEdit(); f.setKind(v); }} />
-      <View style={{ gap: space[2] }}>
-        <Choice label="Who can see it" options={[{ value: 'shared', label: 'Both of us' }, { value: 'private', label: 'Only me' }]} value={f.visibility} onChange={(v) => { onEdit(); f.setVisibility(v); }} disabled={!canChangeVisibility} />
-        <Text variant="small" tone="textTertiary">{!canChangeVisibility ? 'Only the person who added it can change this.' : f.visibility === 'private' ? 'Your partner will not see this, and will not know it exists.' : 'Your partner sees it, can edit it and can answer.'}</Text>
-      </View>
 
       <Pressable accessibilityRole="switch" accessibilityState={{ checked: f.allDay }} accessibilityLabel="All day" onPress={() => { onEdit(); f.setAllDay(!f.allDay); }}
         style={{ minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -122,6 +137,12 @@ export function EventFields({ f, onEdit, canChangeVisibility = true }: { f: Retu
           </>)}
         </View>
       )}
+
+      <View style={{ gap: space[2] }}>
+        <Choice label="Who can see it" options={[{ value: 'shared', label: 'Both of us' }, { value: 'private', label: 'Only me' }]} value={f.visibility} onChange={(v) => { onEdit(); f.setVisibility(v); }} disabled={!canChangeVisibility} />
+        <Text variant="small" tone="textTertiary">{!canChangeVisibility ? 'Only the person who added it can change this.' : f.visibility === 'private' ? 'Your partner will not see this, and will not know it exists.' : 'Your partner sees it, can edit it and can answer.'}</Text>
+      </View>
+      <Choice label="What kind" options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} value={f.kind} onChange={(v) => { onEdit(); f.setKind(v); }} />
 
       <View style={{ gap: space[2] }}>
         <Choice label="Repeats" options={(['none', 'weekly', 'monthly', 'yearly'] as const).map((r) => ({ value: r, label: REPEAT_LABEL[r] }))} value={f.repeat} onChange={(v) => { onEdit(); f.setRepeat(v); }} disabled={f.allDay && f.multi} />

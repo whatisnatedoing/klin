@@ -2,12 +2,17 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
+import { Card } from '@/components/Card';
 import { Cell } from '@/components/Cell';
+import { Glyph } from '@/components/Glyph';
+import { Pip } from '@/components/Pip';
+import { Rings } from '@/components/Rings';
 import { Display } from '@/components/Display';
 import { Notice } from '@/components/Notice';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { PlanIcon } from '@/features/plan/Icons';
 import { todayIso } from '@/features/calendar/schedule';
 import { clockIn, dayPart, hourIn, nextVisit, offsetLine, offsetMinutes, placeOf, theirDay, validZone } from '@/features/distance/state';
 import { setLongDistance } from '@/features/home/api';
@@ -18,11 +23,13 @@ import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 
 const INK = '#17151C';
+const CREAM = '#F6EDE7';
+const MUTED = '#BDB4B8';
 
 /** Both clocks, and the next time you will be in the same place. Only for spaces that have switched long-distance mode on. */
 export default function Distance() {
   const router = useRouter();
-  const { c, space } = useTheme();
+  const { c, space, dark } = useTheme();
   const { session, space: mySpace, refresh } = useSession();
   const dates = useMilestones(!!session);
   const [now, setNow] = useState(() => new Date());
@@ -43,7 +50,7 @@ export default function Distance() {
   };
 
   return (
-    <Screen band={<Band title="Long distance" onBack={back} />}>
+    <Screen band={<Band title="Apart for now" lead="Two clocks, one countdown." onBack={back} />}>
       {error ? <Notice>{error}</Notice> : null}
 
       {!mySpace?.longDistance ? (
@@ -52,40 +59,53 @@ export default function Distance() {
           <Button label="Turn on long distance" arrow onPress={() => { void turnOn(); }} disabled={mySpace?.status !== 'active'} />
         </View>
       ) : (
-        <View style={{ gap: space[3] }}>
-          <View style={{ flexDirection: 'row', gap: space[3] }}>
-            <Cell fill="#F4B8C5" ring={false} cut={32} radius={26} padding={16} label={`You. ${clockIn(now, here)}, ${dayPart(hourIn(now, here)).toLowerCase()}`} style={{ flex: 1, minHeight: 148, justifyContent: 'space-between' }}>
-              <Text variant="caption" style={{ color: INK }}>You, {placeOf(here)}</Text>
-              <View>
-                <Display size={44} accessibilityRole="text" style={{ color: INK }}>{clockIn(now, here)}</Display>
-                <Text variant="caption" style={{ color: INK }}>{dayPart(hourIn(now, here))}</Text>
+        <View style={{ gap: space[2] }}>
+          <Cell fill={dark ? '#221F28' : '#1E1B24'} ring={dark} cut={34} radius={28} padding={18}
+            label={`You. ${clockIn(now, here)}, ${dayPart(hourIn(now, here)).toLowerCase()}. ${there ? `${partner}. ${clockIn(now, there)}, ${dayPart(hourIn(now, there)).toLowerCase()}. ${offsetLine(offsetMinutes(now, here, there))}` : `${partner}. Time not known yet`}`}
+            style={{ minHeight: 130, justifyContent: 'center' }}>
+            <Rings color={CREAM} opacity={0.1} step={44} rings={5} />
+            <View style={{ flexDirection: 'row', gap: space[3], paddingVertical: space[3] }}>
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="caption" style={{ color: MUTED }} numberOfLines={1}>You, {placeOf(here)}</Text>
+                <Display size={42} accessibilityRole="text" style={{ color: CREAM }}>{clockIn(now, here)}</Display>
+                <Text variant="caption" style={{ color: MUTED }}>{dayPart(hourIn(now, here))}</Text>
               </View>
-            </Cell>
-            <Cell fill="#E9A77E" ring={false} cut={32} radius={26} padding={16}
-              label={there ? `${partner}. ${clockIn(now, there)}, ${dayPart(hourIn(now, there)).toLowerCase()}. ${offsetLine(offsetMinutes(now, here, there))}` : `${partner}. Time not known yet`} style={{ flex: 1, minHeight: 148, justifyContent: 'space-between' }}>
-              <Text variant="caption" style={{ color: INK }} numberOfLines={1}>{partner}{there ? `, ${placeOf(there)}` : ''}</Text>
-              {there ? (
-                <View>
-                  <Display size={44} accessibilityRole="text" style={{ color: INK }}>{clockIn(now, there)}</Display>
-                  <Text variant="caption" style={{ color: INK }}>{dayPart(hourIn(now, there))}{theirDay(now, here, there) === 'Today' ? '' : `, ${theirDay(now, here, there).toLowerCase()}`}</Text>
-                </View>
-              ) : <Text variant="caption" style={{ color: INK }}>Shows once {partner} opens Klin.</Text>}
-            </Cell>
-          </View>
-          {there ? <Text variant="small" tone="textSecondary">{offsetMinutes(now, here, there) === 0 ? `${partner} is on your time.` : `${partner} is ${offsetLine(offsetMinutes(now, here, there))}.`}</Text> : null}
+              <View style={{ flex: 1, minWidth: 0 }}>
+                <Text variant="caption" style={{ color: MUTED }} numberOfLines={1}>{partner}{there ? `, ${placeOf(there)}` : ''}</Text>
+                {there ? (
+                  <>
+                    <Display size={42} accessibilityRole="text" style={{ color: CREAM }}>{clockIn(now, there)}</Display>
+                    <Text variant="caption" style={{ color: MUTED }}>{dayPart(hourIn(now, there))}{theirDay(now, here, there) === 'Today' ? '' : `, ${theirDay(now, here, there).toLowerCase()}`}</Text>
+                  </>
+                ) : <Text variant="caption" style={{ color: MUTED, marginTop: space[2] }}>Shows once {partner} opens Klin.</Text>}
+              </View>
+            </View>
+          </Cell>
+          {there ? <Text variant="small" tone="textSecondary" style={{ paddingHorizontal: space[1] }}>{offsetMinutes(now, here, there) === 0 ? `${partner} is on your time.` : `${partner} is ${offsetLine(offsetMinutes(now, here, there))}.`}</Text> : null}
 
-          <Cell cut={36} radius={28} padding={20} label={visit ? `Next visit. ${visit.m.title}, ${visit.big} ${visit.small}` : 'No visit planned'}
-            onPress={() => router.push(visit ? { pathname: '/milestones/edit', params: { id: visit.m.id } } : { pathname: '/milestones/edit', params: { kind: 'visit' } })} hint={visit ? 'Opens the visit' : 'Adds the next visit'} style={{ minHeight: 132, justifyContent: 'space-between' }}>
-            <Text variant="caption" tone="textSecondary">Next visit</Text>
+          <Cell fill={c.roseFill} ring={false} cut={34} radius={28} padding={18} label={visit ? `Next visit. ${visit.m.title}, ${visit.big} ${visit.small}` : 'No visit planned'}
+            onPress={() => router.push(visit ? { pathname: '/milestones/edit', params: { id: visit.m.id } } : { pathname: '/milestones/edit', params: { kind: 'visit' } })} hint={visit ? 'Opens the visit' : 'Adds the next visit'} style={{ minHeight: 140, justifyContent: 'space-between' }}>
+            <Rings color={INK} opacity={0.1} step={44} rings={5} />
+            <Text style={{ color: INK }}>Next visit</Text>
             {visit ? (
-              <View style={{ gap: 2 }}>
-                <Display size={visit.small ? 56 : 40} accessibilityRole="text">{visit.big}</Display>
-                <Text tone="textSecondary">{visit.small ? `${visit.small}, ` : ''}{fullDay(visit.falls)}</Text>
+              <View style={{ marginTop: space[4] }}>
+                <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space[2] }}>
+                  <Display size={visit.small ? 64 : 44} accessibilityRole="text" style={{ color: INK }}>{visit.big}</Display>
+                  {visit.small ? <Text style={{ color: INK }}>{visit.small}</Text> : null}
+                </View>
+                <Text variant="small" style={{ color: INK }}>{fullDay(visit.falls)}</Text>
               </View>
-            ) : <Text variant="title3">Add the next time you will be together</Text>}
+            ) : <Display size={24} accessibilityRole="text" style={{ color: INK, marginTop: space[4], lineHeight: 30 }}>Add the next time you will be together</Display>}
           </Cell>
 
-          <Button label="Date ideas that work apart" kind="secondary" onPress={() => router.push('/ideas')} />
+          <Display size={24} accessibilityRole="header" style={{ marginTop: space[3], marginBottom: space[1] }}>Ideas for tonight</Display>
+          <Card padding={0} label="Date ideas that work apart" hint="Opens the ideas" onPress={() => router.push('/ideas')} style={{ borderRadius: 22 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, paddingVertical: 12, paddingHorizontal: 16 }}>
+              <Pip w={40} fill={c.terracottaFill} cut={10} r={12}><PlanIcon name="spark" color={c.roseOnFill} size={20} /></Pip>
+              <Text accessibilityRole="text" numberOfLines={2} style={{ flex: 1, fontFamily: 'DMSans_700Bold', fontSize: 16, lineHeight: 21 }}>Date ideas that work apart</Text>
+              <Glyph name="chevronRight" color={c.textPrimary} size={18} />
+            </View>
+          </Card>
         </View>
       )}
     </Screen>

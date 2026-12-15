@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button } from '@/components/Button';
+import { Band } from '@/components/Band';
 import { Card } from '@/components/Card';
 import { Display } from '@/components/Display';
 import { Notice } from '@/components/Notice';
@@ -23,11 +23,7 @@ export default function DailyHistory() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/daily'));
 
   return (
-    <Screen footer={<Button label="Back" kind="quiet" onPress={back} />}>
-      <View style={{ gap: space[2] }}>
-        <Display size={44}>Past questions</Display>
-        <Text tone="textSecondary">Every question you have answered, with both of your answers.</Text>
-      </View>
+    <Screen band={<Band title="Past questions" lead="Every question you have answered, with both of your answers." onBack={back} />}>
       {q.isError ? <Notice>Past questions could not load. Check your connection and open this again.</Notice> : null}
       {q.data && q.data.length === 0 ? (
         <Card><Text variant="title3">Nothing here yet</Text><Text variant="small" tone="textSecondary">Your first answered question will appear here tomorrow.</Text></Card>

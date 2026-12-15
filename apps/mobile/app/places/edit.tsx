@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
-import { Display } from '@/components/Display';
+import { Band } from '@/components/Band';
 import { Field } from '@/components/Field';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
@@ -48,15 +48,12 @@ export default function EditPlace() {
     } catch (e) { setError(dbMessage(e as never)); }
   };
 
-  if (editingId && existing.isPending) return <Screen><View /></Screen>;
-  if (editingId && !existing.data) return <Screen footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice kind="info">This place could not be found. It may have been deleted.</Notice></Screen>;
+  const band = <Band title={editingId ? 'Change this place' : 'Add a place'} lead="Either of you can add, change or mark a place as been." onBack={leave} />;
+  if (editingId && existing.isPending) return <Screen band={band}><View /></Screen>;
+  if (editingId && !existing.data) return <Screen band={band} footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice kind="info">This place could not be found. It may have been deleted.</Notice></Screen>;
 
   return (
-    <Screen footer={<><Button label={editingId ? 'Save the change' : 'Save the place'} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={name.trim().length === 0} /><Button label="Cancel" kind="quiet" onPress={leave} disabled={save.isPending} /></>}>
-      <View style={{ gap: space[2] }}>
-        <Display size={40} style={{ marginLeft: -1 }}>{editingId ? 'Change this place' : 'A place for the two of you'}</Display>
-        <Text tone="textSecondary">Either of you can add, change or mark a place as been.</Text>
-      </View>
+    <Screen band={band} footer={<><Button label={editingId ? 'Save the change' : 'Save the place'} arrow onPress={() => { void send(); }} busy={save.isPending} disabled={name.trim().length === 0} /><Button label="Cancel" kind="quiet" onPress={leave} disabled={save.isPending} /></>}>
       {error ? <Notice>{error}</Notice> : null}
       <Field label="Name" value={name} onChangeText={(v) => { setError(null); setName(v); }} autoCapitalize="words" maxLength={NAME_MAX + 20} placeholder="The rooftop at Transcorp" />
       <Field label="Address or area, if you want" value={address} onChangeText={(v) => { setError(null); setAddress(v); }} autoCapitalize="words" maxLength={ADDRESS_MAX + 20} placeholder="Maitama, Abuja" />

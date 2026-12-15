@@ -3,10 +3,12 @@ import { ActivityIndicator, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { PreviewInvitationResult } from '@klin/types';
 import { Button } from '@/components/Button';
-import { Glow } from '@/components/Glow';
+import { Glyph } from '@/components/Glyph';
+import { Monogram } from '@/components/Monogram';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { StepBand } from '@/features/onboarding/StepBand';
 import { acceptInvitation, previewInvitation } from '@/features/pairing/api';
 import { retryText } from '@/features/pairing/copy';
 import { useSession } from '@/features/session/SessionProvider';
@@ -19,7 +21,7 @@ export default function Review() {
   const { code = '' } = useLocalSearchParams<{ code?: string }>();
   const router = useRouter();
   const { space, c } = useTheme();
-  const { refresh } = useSession();
+  const { refresh, profile } = useSession();
   const clearPending = usePendingInvite((s) => s.set);
   const [preview, setPreview] = useState<PreviewInvitationResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -49,9 +51,15 @@ export default function Review() {
 
   const ok = preview?.ok ? preview : null;
   const refused = preview && !preview.ok ? preview : null;
+  const refusedTitle = refused?.reason === 'own_code' ? 'That is your own code' : refused?.reason === 'rate_limited' ? 'Too many tries' : 'We could not use that code';
+  const refusedText = refused?.reason === 'own_code' ? 'Send it to your partner. They enter it on their phone.'
+    : refused?.reason === 'rate_limited' ? retryText(refused.retry_after_seconds)
+    : 'It may have been used, replaced by a newer one, or expired after 7 days. Ask your partner for a new code.';
+  const title = ok ? `${ok.inviter_first_name} invited you` : refused ? refusedTitle : 'Your invitation';
 
   return (
     <Screen
+      band={<StepBand title={title} lead={ok ? 'Have a look before you say yes.' : refused ? refusedText : null} />}
       footer={
         <>
           {ok ? <Button label={`Join ${ok.inviter_first_name}`} arrow onPress={accept} busy={busy} /> : null}
@@ -62,23 +70,19 @@ export default function Review() {
       {!preview && !error ? <View style={{ flex: 1, justifyContent: 'center' }}><ActivityIndicator color={c.textPrimary} /></View> : null}
       {ok ? (
         <>
-          <Glow padding={space[6]} style={{ borderRadius: 28, minHeight: 200, justifyContent: 'flex-end' }}>
-            <View style={{ minHeight: 152, justifyContent: 'flex-end', gap: space[2] }}>
-              <Text variant="title1" accessibilityRole="header">{ok.inviter_first_name} invited you</Text>
-              <Text tone="textOnGlow">If you join, the two of you get a private space together. Only you two can open what is in it.</Text>
-            </View>
-          </Glow>
+          <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', paddingHorizontal: space[4] }}>
+            <Monogram name={ok.inviter_first_name} tone="terracotta" size={56} />
+            <View style={{ marginLeft: -16 }}><Monogram name={profile?.first_name} tone="rose" size={56} /></View>
+          </View>
+          <View style={{ gap: 2, paddingHorizontal: space[4] }}>
+            <Text variant="title2">{`${ok.inviter_first_name} and you`}</Text>
+            <Text variant="small" tone="textSecondary">{`Space made by ${ok.inviter_first_name}`}</Text>
+          </View>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space[3], paddingHorizontal: space[4] }}>
+            <View style={{ paddingTop: 1 }}><Glyph name="lock" color={c.textPrimary} size={20} /></View>
+            <Text style={{ flex: 1 }}>If you join, the two of you get a private space together. Only you two can open what is in it.</Text>
+          </View>
           {ok.replaces_pending_space ? <Notice kind="info">You had started a space of your own that nobody has joined. Joining replaces it.</Notice> : null}
-        </>
-      ) : null}
-      {refused ? (
-        <>
-          <Text variant="title1">{refused.reason === 'own_code' ? 'That is your own code' : refused.reason === 'rate_limited' ? 'Too many tries' : 'We could not use that code'}</Text>
-          <Text tone="textSecondary">
-            {refused.reason === 'own_code' ? 'Send it to your partner. They enter it on their phone.'
-              : refused.reason === 'rate_limited' ? retryText(refused.retry_after_seconds)
-              : 'It may have been used, replaced by a newer one, or expired after 7 days. Ask your partner for a new code.'}
-          </Text>
         </>
       ) : null}
       {error ? <Notice>{error}</Notice> : null}

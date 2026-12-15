@@ -7,7 +7,6 @@ import { Display } from '@/components/Display';
 import { Notice } from '@/components/Notice';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
-import { Segmented } from '@/components/Segmented';
 import { Text } from '@/components/Text';
 import { LetterCard } from '@/features/letters/Cards';
 import { useLetters, useMarks } from '@/features/letters/hooks';
@@ -41,14 +40,25 @@ export default function Letters() {
   return (
     <Screen band={<Band title="Letters" lead={waiting > 0 ? (waiting === 1 ? `A letter from ${partner} is waiting for you.` : `${waiting} letters from ${partner} are waiting for you.`) : null} onBack={back} />} footer={<Button label="Write a letter" arrow onPress={() => router.push('/letters/write')} />}>
 
-      <Segmented label="Which letters" value={view} onChange={(v) => { setView(v); setArchived(false); }} options={[{ value: 'received', label: 'Received' }, { value: 'sent', label: 'Sent' }, { value: 'drafts', label: 'Drafts' }]} />
-
-      {view !== 'drafts' ? (
-        <Pressable accessibilityRole="switch" accessibilityLabel="Show archived letters" accessibilityState={{ checked: archived }} onPress={() => setArchived((v) => !v)}
-          style={{ alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 14, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1.5, borderColor: archived ? c.actionPrimaryBg : c.borderSubtle, backgroundColor: archived ? c.actionPrimaryBg : c.bgRaised }}>
-          <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: archived ? c.actionPrimaryText : c.textPrimary }}>Archived</Text>
-        </Pressable>
-      ) : null}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
+        <View accessibilityRole="radiogroup" accessibilityLabel="Which letters" style={{ flexDirection: 'row', gap: space[2] }}>
+          {([{ value: 'received', label: 'Received' }, { value: 'sent', label: 'Sent' }, { value: 'drafts', label: 'Drafts' }] as const).map((o) => {
+            const on = view === o.value;
+            return (
+              <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} hitSlop={{ top: 6, bottom: 6 }} onPress={() => { setView(o.value); setArchived(false); }}
+                style={{ height: 32, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? c.actionPrimaryBg : c.bgRaised, borderWidth: on ? 0 : 1, borderColor: c.borderSubtle }}>
+                <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: on ? c.actionPrimaryText : c.textPrimary }}>{o.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+        {view !== 'drafts' ? (
+          <Pressable accessibilityRole="switch" accessibilityLabel="Show archived letters" accessibilityState={{ checked: archived }} hitSlop={{ top: 6, bottom: 6 }} onPress={() => setArchived((v) => !v)}
+            style={{ height: 32, paddingHorizontal: 14, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: archived ? c.actionPrimaryBg : 'transparent', borderWidth: archived ? 0 : 1, borderColor: c.borderStrong }}>
+            <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: archived ? c.actionPrimaryText : c.textPrimary }}>Archived</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
       {letters.isError ? <Notice>Your letters could not load. Check your connection and open this again.</Notice> : null}
 

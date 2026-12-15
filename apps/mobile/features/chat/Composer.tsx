@@ -66,7 +66,7 @@ export function Composer({ mode, onCancelMode, onSubmit, onTyping, onAttach, onV
       ) : null}
       <View style={{ display: rec.active ? 'none' : 'flex', minHeight: 56, flexDirection: 'row', alignItems: 'flex-end', paddingLeft: editing ? 22 : 6, paddingRight: 6, paddingVertical: 6, borderRadius: 28, backgroundColor: c.bgRaised, borderWidth: 1, borderColor: c.borderSubtle, ...float }}>
         {editing ? null : (
-          <RoundButton label="Send a photo or video" kind="quiet" size={44} onPress={onAttach}>{(col) => <Glyph name="camera" color={col} size={22} />}</RoundButton>
+          <RoundButton label="Send a photo or video" kind="quiet" size={44} onPress={onAttach}>{(col) => <Glyph name="plus" color={col} size={22} />}</RoundButton>
         )}
         <TextInput
           accessibilityLabel="Message"

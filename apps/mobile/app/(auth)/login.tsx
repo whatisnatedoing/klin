@@ -33,7 +33,6 @@ export default function Login() {
   return (
     <AuthShell
       title="Welcome back"
-      back={false}
       footer={
         <>
           <Button label="Sign in" arrow onPress={submit} busy={isSubmitting} />

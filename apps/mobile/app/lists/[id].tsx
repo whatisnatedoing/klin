@@ -1,23 +1,22 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Card } from '@/components/Card';
-import { CellMeter } from '@/components/CellMeter';
-import { Display } from '@/components/Display';
 import { Field } from '@/components/Field';
 import { Glyph } from '@/components/Glyph';
 import { Monogram } from '@/components/Monogram';
 import { Notice } from '@/components/Notice';
 import { RoundButton } from '@/components/RoundButton';
+import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
-import { Tick } from '@/features/bucket/Parts';
+import { Chips, Tick } from '@/features/bucket/Parts';
 import { useListActions, useListItems, useLists, useListsLive } from '@/features/lists/hooks';
 import { ITEM_MAX, ITEMS_PER_LIST, canDeleteList, sortItems, splitItems, summary, tickedBy, titleProblem, LIST_TITLE_MAX, type ListItem } from '@/features/lists/state';
 import { useSession } from '@/features/session/SessionProvider';
 import { dbMessage } from '@/lib/errors';
-import { useTheme } from '@/lib/theme';
+import { textStyle, useTheme } from '@/lib/theme';
 
 export default function ListScreen() {
   const router = useRouter();
@@ -41,12 +40,6 @@ export default function ListScreen() {
   const back = () => (router.canGoBack() ? router.back() : router.replace('/lists'));
   const run = async (f: () => Promise<unknown>, after?: () => void) => { setError(null); try { await f(); after?.(); } catch (e) { setError(dbMessage(e as never)); } };
 
-  const top = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <RoundButton label="Back" kind="paper" size={44} onPress={back}>{(col) => <Glyph name="back" color={col} size={20} />}</RoundButton>
-      {list ? <RoundButton label="More" kind="paper" size={44} onPress={() => menu()}>{(col) => <Glyph name="more" color={col} size={20} />}</RoundButton> : null}
-    </View>
-  );
   const menu = () => {
     if (!list) return;
     const canDelete = canDeleteList(list, me);
@@ -77,9 +70,10 @@ export default function ListScreen() {
     await run(() => actions.edit.mutateAsync({ id: editing.id, body }), () => setEditing(null));
   };
 
-  if (lists.isPending || itemsQ.isPending) return <Screen>{top}</Screen>;
+  const plain = <Band title="Lists" lead="Shared, so nothing gets forgotten." onBack={back} />;
+  if (lists.isPending || itemsQ.isPending) return <Screen band={plain}>{null}</Screen>;
   if (lists.isError || itemsQ.isError || !list) {
-    return <Screen footer={<Button label="Back to the lists" kind="secondary" onPress={back} />}>{top}<Notice kind="info">{lists.isError || itemsQ.isError ? 'This could not load. Check your connection and try again.' : 'This list could not be found. It may have been deleted.'}</Notice></Screen>;
+    return <Screen band={plain} footer={<Button label="Back to the lists" kind="secondary" onPress={back} />}><Notice kind="info">{lists.isError || itemsQ.isError ? 'This could not load. Check your connection and try again.' : 'This list could not be found. It may have been deleted.'}</Notice></Screen>;
   }
 
   const now = Date.now();
@@ -114,9 +108,12 @@ export default function ListScreen() {
     );
   };
 
+  const sum = summary({ open, done: ticked });
+  const all = lists.data ?? [];
+  const words = splitItems(text);
   return (
-    <Screen>
-      {top}
+    <Screen band={<Band title={list.title} lead={renaming === null ? sum : null} onBack={back} right={<RoundButton label="More" kind="glass" size={44} onPress={() => menu()}>{(col) => <Glyph name="more" color={col} size={20} />}</RoundButton>} />}>
+      {all.length > 1 ? <Chips label="Your lists" value={list.id} onChange={(v) => { if (v !== 'all' && v !== list.id) router.replace({ pathname: '/lists/[id]', params: { id: v } }); }} options={all.map((l) => ({ value: l.id, label: l.title }))} /> : null}
       {renaming !== null ? (
         <Card padding={16} label="Rename the list">
           <View style={{ gap: space[3] }}>
@@ -127,31 +124,23 @@ export default function ListScreen() {
             </View>
           </View>
         </Card>
-      ) : (
-        <View style={{ gap: space[2] }}>
-          <Display size={list.title.length > 18 ? 40 : 52} style={{ marginLeft: -2 }}>{list.title}</Display>
-          {items.length > 0 ? (
-            <View accessible accessibilityLabel={summary({ open, done: ticked })} style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], marginTop: space[2] }}>
-              <View><CellMeter done={ticked} total={items.length} cells={Math.min(4, items.length)} width={26} height={18} gap={4} filled={c.roseFill} empty={c.bgSunken} /></View>
-              <Display size={19} soft accessibilityRole="text">{summary({ open, done: ticked })}</Display>
-            </View>
-          ) : <Text tone="textSecondary">{summary({ open, done: ticked })}</Text>}
-        </View>
-      )}
+      ) : null}
       {error ? <Notice>{error}</Notice> : null}
-      <View style={{ gap: space[3] }}>
-        <Field label="Add to the list" value={text} onChangeText={(v) => { setError(null); setText(v); }} multiline autoCapitalize="sentences" maxLength={ITEM_MAX * 10} placeholder="Charger, rain jackets" style={{ minHeight: 56, maxHeight: 140, textAlignVertical: 'top', paddingTop: 14, paddingBottom: 14 }} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-          <Button label={splitItems(text).length > 1 ? `Add ${splitItems(text).length} items` : 'Add'} onPress={() => { void add(); }} busy={actions.add.isPending} disabled={splitItems(text).length === 0} />
-          <Text variant="caption" tone="textTertiary" style={{ flex: 1, color: c.textTertiary }}>One per line adds several at once.</Text>
-        </View>
-      </View>
       {items.length === 0 ? (
         <Card padding={24} label="Nothing on the list yet">
           <Text variant="title3">Nothing here yet</Text>
-          <Text tone="textSecondary" style={{ marginTop: 4 }}>Add the first thing above. Whatever {partner} adds shows up here too.</Text>
+          <Text tone="textSecondary" style={{ marginTop: 4 }}>Add the first thing below. Whatever {partner} adds shows up here too.</Text>
         </Card>
-      ) : <Card padding={0}>{items.map((i, n) => row(i, n))}</Card>}
+      ) : <Card padding={0} style={{ paddingVertical: 4 }}>{items.map((i, n) => row(i, n))}</Card>}
+      <View style={{ gap: space[2] }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 52, paddingLeft: space[4], paddingRight: 6, borderRadius: 26, borderWidth: 1, borderColor: c.borderStrong, backgroundColor: 'transparent' }}>
+          <Glyph name="plus" color={c.textSecondary} size={20} />
+          <TextInput accessibilityLabel="Add to the list" value={text} onChangeText={(v) => { setError(null); setText(v); }} multiline autoCapitalize="sentences" maxLength={ITEM_MAX * 10} placeholder="Add to the list" placeholderTextColor={c.textSecondary} selectionColor={c.roseText}
+            style={[textStyle('body'), { flex: 1, maxHeight: 140, paddingVertical: 14, color: c.textPrimary, textAlignVertical: 'center' }]} />
+          {words.length > 0 ? <Button label={words.length > 1 ? `Add ${words.length}` : 'Add'} onPress={() => { void add(); }} busy={actions.add.isPending} style={{ minHeight: 40, paddingLeft: 18, paddingRight: 18 }} /> : null}
+        </View>
+        <Text variant="caption" style={{ color: c.textTertiary, paddingHorizontal: space[4] }}>One per line adds several at once.</Text>
+      </View>
     </Screen>
   );
 }

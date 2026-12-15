@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, View } from 'react-native';
+import { Alert, Pressable, TextInput, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Band } from '@/components/Band';
 import { Button } from '@/components/Button';
+import { Cell } from '@/components/Cell';
 import { Field } from '@/components/Field';
-import { Glyph } from '@/components/Glyph';
 import { Notice } from '@/components/Notice';
-import { RoundButton } from '@/components/RoundButton';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useLetter, useLetterActions, useSaveLetter } from '@/features/letters/hooks';
@@ -83,20 +83,14 @@ export default function WriteLetter() {
     } catch (e) { setSheetError(dbMessage(e as never)); }
   };
 
-  const top = (
-    <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-      <RoundButton label="Close" kind="paper" size={44} onPress={back}>{(col) => <Glyph name="close" color={col} size={20} />}</RoundButton>
-      <Text variant="small" tone="textSecondary">To {partner}</Text>
-    </View>
-  );
+  const band = <Band title="Write a letter" lead={`To ${partner}`} onBack={back} />;
 
-  if (editingId && existing.isPending) return <Screen>{top}</Screen>;
-  if (editingId && !existing.data) return <Screen footer={<Button label="Back" kind="secondary" onPress={leave} />}>{top}<Notice>This letter could not be found. It may have been deleted.</Notice></Screen>;
+  if (editingId && existing.isPending) return <Screen band={band}>{null}</Screen>;
+  if (editingId && !existing.data) return <Screen band={band} footer={<Button label="Back" kind="secondary" onPress={leave} />}><Notice>This letter could not be found. It may have been deleted.</Notice></Screen>;
   const l = existing.data;
   if (l && (l.author_id !== meId || kindOf(l, new Date()) === 'delivered')) {
     return (
-      <Screen footer={<Button label="Back" kind="secondary" onPress={leave} />}>
-        {top}
+      <Screen band={band} footer={<Button label="Back" kind="secondary" onPress={leave} />}>
         <Notice kind="info">{l.author_id !== meId ? 'Only the person who wrote a letter can change it.' : 'This letter has already arrived, so it can no longer be changed.'}</Notice>
       </Screen>
     );
@@ -105,7 +99,7 @@ export default function WriteLetter() {
 
   return (
     <>
-      <Screen footer={
+      <Screen band={band} footer={
         <View style={{ gap: space[3] }}>
           {sealed ? (
             <>
@@ -120,27 +114,30 @@ export default function WriteLetter() {
           )}
         </View>
       }>
-        {top}
         {error ? <Notice>{error}</Notice> : null}
         {sealed ? <Notice kind="info">{`This letter is sealed. ${partner} cannot see it yet, and you can still change it.`}</Notice> : null}
 
         <Field label="Subject, if you want one" value={subject} onChangeText={(v) => { setError(null); setSubject(v); }} autoCapitalize="sentences" maxLength={SUBJECT_MAX + 20} returnKeyType="next"
-          placeholder="Dear you," style={{ ...textStyle('title2'), fontFamily: 'Outfit_600SemiBold' }} />
+          placeholder="Dear you," />
 
         <View style={{ gap: space[2] }}>
-          <Field label="Your letter" value={body} onChangeText={(v) => { setError(null); setBody(v); }} multiline autoCapitalize="sentences" maxLength={BODY_MAX + 100}
-            placeholder={`Take your time. Say it the way you would if ${partner} were here.`} style={{ ...textStyle('letter'), minHeight: 340, textAlignVertical: 'top', paddingTop: 16, paddingBottom: 16 }} />
+          <Text variant="bodyStrong">Your letter</Text>
+          <Cell cut={36} radius={26} padding={20}>
+            <TextInput accessibilityLabel="Your letter" value={body} onChangeText={(v) => { setError(null); setBody(v); }} multiline autoCapitalize="sentences" maxLength={BODY_MAX + 100}
+              placeholder={`Take your time. Say it the way you would if ${partner} were here.`} placeholderTextColor={c.textTertiary} selectionColor={c.roseText} textAlignVertical="top"
+              style={{ ...textStyle('letter'), color: c.textPrimary, minHeight: 210, padding: 0 }} />
+          </Cell>
           <Text variant="caption" tone={body.trim().length > BODY_MAX ? 'statusErrorText' : 'textTertiary'} style={{ textAlign: 'right' }}>{body.trim() ? `${body.trim().split(/\s+/).length} words` : ''}</Text>
         </View>
 
         <View style={{ gap: space[3] }}>
-          <Text variant="bodyStrong">What is it for? <Text variant="small" tone="textSecondary">Optional</Text></Text>
+          <Text style={{ fontFamily: 'DMSans_500Medium' }}>What is it for? <Text variant="small" tone="textSecondary">Optional</Text></Text>
           <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space[2] }}>
             {OCCASIONS.map((o) => {
               const on = occasion === o.value;
               return (
                 <Pressable key={o.value} accessibilityRole="radio" accessibilityState={{ selected: on }} accessibilityLabel={o.label} onPress={() => setOccasion(on ? null : o.value)}
-                  style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.pill, borderWidth: 1.5, borderColor: on ? c.actionPrimaryBg : c.borderSubtle, backgroundColor: on ? c.actionPrimaryBg : c.bgRaised }}>
+                  style={{ height: 40, paddingHorizontal: 16, justifyContent: 'center', borderRadius: radius.pill, borderWidth: on ? 0 : 1, borderColor: c.borderSubtle, backgroundColor: on ? c.actionPrimaryBg : c.bgRaised }}>
                   <Text variant="small" style={{ fontFamily: 'DMSans_500Medium', color: on ? c.actionPrimaryText : c.textPrimary }}>{o.label}</Text>
                 </Pressable>
               );
