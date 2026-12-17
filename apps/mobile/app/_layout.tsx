@@ -10,6 +10,7 @@ import { DMSans_400Regular, DMSans_500Medium, DMSans_700Bold, useFonts } from '@
 import { Outfit_600SemiBold, Outfit_400Regular } from '@expo-google-fonts/outfit';
 import { useStoreIdentity } from '@/features/plus/hooks';
 import { IncomingHost } from '@/features/calls/IncomingHost';
+import { LocationPublisher } from '@/features/location/Publisher';
 import { useOpenFromNotification, useRegisterDevice } from '@/features/notifications/hooks';
 import { SessionProvider, useSession } from '@/features/session/SessionProvider';
 import { guards } from '@/features/session/state';
@@ -36,6 +37,7 @@ function Routes() {
     <>
       <StatusBar style={dark ? 'light' : 'dark'} />
       {g.space ? <IncomingHost /> : null}
+      {g.space ? <LocationPublisher /> : null}
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: pageOf(c, dark, 'cream').color } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="join/[code]" />
@@ -53,6 +55,9 @@ function Routes() {
           <Stack.Screen name="profile-name" options={{ presentation: 'modal' }} />
           <Stack.Screen name="nickname" options={{ presentation: 'modal' }} />
           <Stack.Screen name="notifications" />
+          <Stack.Screen name="assistant/index" />
+          <Stack.Screen name="assistant/attach" options={{ presentation: 'modal' }} />
+          <Stack.Screen name="assistant/settings" />
           <Stack.Screen name="daily/index" />
           <Stack.Screen name="daily/history" />
           <Stack.Screen name="mood/index" />
@@ -78,6 +83,8 @@ function Routes() {
           <Stack.Screen name="places/[id]" />
           <Stack.Screen name="songs/index" />
           <Stack.Screen name="songs/edit" />
+          <Stack.Screen name="songs/playlist/new" />
+          <Stack.Screen name="songs/playlist/[id]" />
           <Stack.Screen name="milestones/index" />
           <Stack.Screen name="milestones/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="timeline/index" />
@@ -88,6 +95,7 @@ function Routes() {
           <Stack.Screen name="streaks/index" />
           <Stack.Screen name="surprises/index" />
           <Stack.Screen name="distance/index" />
+          <Stack.Screen name="location/index" />
           <Stack.Screen name="memory/new" options={{ presentation: 'modal' }} />
           <Stack.Screen name="memory/edit" options={{ presentation: 'modal' }} />
           <Stack.Screen name="memory/[id]" />

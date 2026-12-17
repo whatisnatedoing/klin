@@ -40,6 +40,12 @@ const DB: Partial<Record<ErrorCode, string>> = {
   storage_full: 'Your memory storage is full. Delete something, or see Klin Plus for more room.',
   albums_full: 'You have as many albums as this plan holds. Delete one, or see Klin Plus for more.',
   plus_required: 'A recap that long is part of Klin Plus.',
+  consent_required: 'Agree to sharing first, then try again.',
+  invalid_location: 'That position could not be read. Try again in a moment.',
+  invalid_request: 'That did not work. Try again.',
+  invalid_link: 'That link cannot be kept. Klin takes Spotify, Apple Music and YouTube Music playlist links. Copy it again from the app.',
+  invalid_title: 'The name can be up to 60 characters, on one line.',
+  already_added: 'That one is already on your list.',
   bad_media: 'That photo or video could not be sent. Photos and videos can be up to 50 MB, and videos up to a minute.',
 };
 

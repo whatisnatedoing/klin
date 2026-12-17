@@ -1,5 +1,7 @@
 // Metro replaces process.env.EXPO_PUBLIC_* at build time, but only for the literal expression, so each one is read by
 // name rather than through a loop.
+// The Android Google Maps key for "Where we are" is not here: it must be in the native manifest, so it is GOOGLE_MAPS_ANDROID_API_KEY at build time
+// (see app.config.ts), not an EXPO_PUBLIC_ value, and the app only learns whether it was set (Constants.expoConfig.extra.mapsAndroid).
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
 const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 

@@ -12,6 +12,7 @@ import { Notice } from '@/components/Notice';
 import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { WhereWeAreCard } from '@/features/location/Entry';
 import { PlanIcon } from '@/features/plan/Icons';
 import { todayIso } from '@/features/calendar/schedule';
 import { clockIn, dayPart, hourIn, nextVisit, offsetLine, offsetMinutes, placeOf, theirDay, validZone } from '@/features/distance/state';
@@ -97,6 +98,8 @@ export default function Distance() {
               </View>
             ) : <Display size={24} accessibilityRole="text" style={{ color: INK, marginTop: space[4], lineHeight: 30 }}>Add the next time you will be together</Display>}
           </Cell>
+
+          <WhereWeAreCard />
 
           <Display size={24} accessibilityRole="header" style={{ marginTop: space[3], marginBottom: space[1] }}>Ideas for tonight</Display>
           <Card padding={0} label="Date ideas that work apart" hint="Opens the ideas" onPress={() => router.push('/ideas')} style={{ borderRadius: 22 }}>

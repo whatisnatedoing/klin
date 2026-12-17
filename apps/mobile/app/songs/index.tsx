@@ -14,6 +14,10 @@ import { Band } from '@/components/Band';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { PlanIcon } from '@/features/plan/Icons';
+import { usePlaylists } from '@/features/playlists/hooks';
+import { openPlaylist } from '@/features/playlists/open';
+import { PLAYLIST_LIMIT } from '@/features/playlists/parse';
+import { PlaylistRows } from '@/features/playlists/PlaylistRows';
 import { useSession } from '@/features/session/SessionProvider';
 import { useSongActions, useSongs } from '@/features/songs/hooks';
 import { byLine, canEditSong, fromLine, hostOf, orderSongs, type Song } from '@/features/songs/state';
@@ -23,11 +27,13 @@ import { useTheme } from '@/lib/theme';
 export default function Songs() {
   const router = useRouter();
   const { space, c, dark } = useTheme();
-  const { space: mySpace, session } = useSession();
+  const { space: mySpace, session, writable } = useSession();
   const me = session?.user.id ?? null;
   const partner = mySpace?.partnerNickname || mySpace?.partnerName || 'Your partner';
   const q = useSongs(!!session);
   const actions = useSongActions();
+  const lists = usePlaylists(!!session);
+  const playlists = lists.data ?? [];
   const [error, setError] = useState<string | null>(null);
   const rows = orderSongs(q.data ?? []);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/plan'));
@@ -44,11 +50,35 @@ export default function Songs() {
 
   const plates = [c.terracottaFill, c.roseFill, c.sageFill];
   const add = () => router.push('/songs/edit');
+  const addPlaylist = () => router.push('/songs/playlist/new');
+  const playlistsSection = (
+    <View style={{ gap: space[3], marginBottom: space[4] }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[3] }}>
+        <Text variant="title3" accessibilityRole="header">Playlists</Text>
+        {writable && playlists.length > 0 && playlists.length < PLAYLIST_LIMIT ? <Button label="Add a playlist" kind="secondary" onPress={addPlaylist} /> : null}
+      </View>
+      {lists.isError ? <Notice>The playlists could not load. Check your connection and open this again.</Notice> : null}
+      {lists.isPending ? null : playlists.length === 0 && !lists.isError ? (
+        <Card padding={24} label="No playlists yet">
+          <Text variant="title3">No playlists yet</Text>
+          <Text tone="textSecondary" style={{ marginTop: 4 }}>Make a playlist together in Spotify, Apple Music or YouTube Music, then paste its link here so you both have it. Klin never logs in to your music account.</Text>
+          {writable ? <View style={{ alignItems: 'flex-start', marginTop: space[4] }}><Button label="Add a playlist" arrow onPress={addPlaylist} /></View> : null}
+        </Card>
+      ) : (
+        <PlaylistRows rows={playlists} me={me} partner={partner}
+          onOpen={(p) => router.push({ pathname: '/songs/playlist/[id]', params: { id: p.id } })}
+          onOpenOutside={(p) => { setError(null); void openPlaylist(p.url).then((ok) => { if (!ok) setError('That link could not be opened.'); }); }} />
+      )}
+      {playlists.length > 0 ? <Text variant="caption" tone="textSecondary">Playing in Klin plays whatever your Spotify allows. Open in Spotify is best for full tracks.</Text> : null}
+    </View>
+  );
 
   return (
     <Screen band={<Band title="Our songs" lead="Klin keeps the link and your words, nothing else." onBack={back} right={<RoundButton label="Share a song" kind="glass" size={44} onPress={add}>{(col) => <Glyph name="plus" color={col} size={20} />}</RoundButton>} />}>
       {q.isError ? <Notice>The songs could not load. Check your connection and open this again.</Notice> : null}
       {error ? <Notice>{error}</Notice> : null}
+      {playlistsSection}
+      <Text variant="title3" accessibilityRole="header" style={{ marginBottom: space[1] }}>Songs</Text>
       {q.isPending ? null : rows.length === 0 && !q.isError ? (
         <Card padding={24} label="No songs yet">
           <Text variant="title3">No songs yet</Text>

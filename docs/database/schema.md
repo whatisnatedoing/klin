@@ -107,7 +107,7 @@ erDiagram
   consents {
     uuid id PK
     uuid user_id FK
-    text kind "terms|privacy|ai|analytics"
+    text kind "terms|privacy|ai|analytics|location"
     text version
     timestamptz granted_at
     timestamptz withdrawn_at
@@ -592,14 +592,18 @@ erDiagram
     uuid id PK
     uuid user_id FK
     text title
-    timestamptz deleted_at
+    timestamptz created_at
+    timestamptz updated_at
   }
   ai_messages {
     uuid id PK
     uuid conversation_id FK
+    uuid user_id FK
     text role "user|assistant"
     text body
     jsonb attached_context "what the user chose to include"
+    uuid in_reply_to FK
+    date charged_day
     timestamptz created_at
   }
   ai_usage {
@@ -660,6 +664,7 @@ Legend: **R** read, **W** write (insert/update), **D** delete. "Partner" = the o
 | love_letters | R/W author | R only when delivered | none | none |
 | surprises | R/W author | R only when delivered | none | none |
 | streak_*, bucket_list_items, milestones, shared_songs, saved_places, shared_lists(+items) | R/W members | R/W members | none | none |
+| playlist_links | R members (read-only window included) | R members | none | none; written only by `add_playlist_link` / `remove_playlist_link` |
 | notifications | R own | none | none | metadata |
 | subscriptions | R own | none | none | finance_readonly R |
 | relationship_entitlements | R members | R | none | R |
@@ -763,3 +768,8 @@ Order is chosen so each migration ships with its RLS and its pgTAP tests; nothin
 
 **As built, anniversary (migration `20261217000100_anniversary.sql`).** `private.enqueue_anniversaries(now)` is meant to run hourly. For each active member whose own local time (from `profiles.timezone`) has reached 08:00 on the month and day in `relationships.started_on`, and where at least a whole year has passed, it queues one `anniversary` push ("Happy anniversary", "N years together"), keyed by space and year so running it again never sends twice. A 29 February start is kept on 28 February in years with no 29th. The push falls under the "reminders" switch. Only the together-since date is pushed; other milestones are not. `memories_on_day(relationship, date)` is a security-invoker function returning up to 12 ids of memories kept on that month and day in earlier years, which is what "On this day" shows. Nothing is stored.
 
+**As built, the assistant (migration `20261218000100_assistant.sql`).** Tables `ai_conversations` (`user_id` cascading from the profile, a title cut from the first message, 80 characters at most), `ai_messages` (`role` `user` or `assistant`, `body` up to 8000 characters, `attached_context` only on the person's own messages: an array of up to five `{label, text}` items, 8 KB at most, kept so the person can see exactly what was shared; `in_reply_to`, with a unique index so a question has one reply; `charged_day`, the day whose allowance it used) and `ai_usage` (one row per person per day: messages, tokens in, tokens out; rows older than 35 days are deleted as the person next sends). All three have row level security with select for the owner only (and delete on conversations, which takes the messages with it); nobody has insert or update from the app, and `service_role` has **no table privileges at all**, so there is no admin read path through the API. The `assistant` Edge Function works through four service-role-only functions: `ai_rate_ok` (8 messages a minute, a refused call still counts), `ai_reserve` (refuses unless `user_preferences.ai_enabled`, the person is in a pending or active space and has not asked for deletion; takes one message from `plan_limits.ai_messages_per_day` with an atomic upsert, so concurrent calls cannot overspend; stores the question; returns the last twelve turns), `ai_complete` (stores the reply and token counts, once per question) and `ai_release` (deletes an unanswered question and gives the message back to the day it was taken from). Clients get `ai_today()` (used, limit, enabled) and `delete_all_assistant_chats()`. Consent is `record_consent('ai', ...)` and `withdraw_consent('ai')` from the identity migration; withdrawing turns the assistant off but leaves the person's history visible and deletable. Leaving a space does not touch chats (they were never shared); account deletion switches the assistant off at once and the chats go with the profile when the purge runs. Tests: `31-assistant.sql` (126 assertions) and `supabase/tests/concurrency-assistant.sh` (parallel sessions, exactly the limit granted).
+
+**As built, where we are (migration `20261219000100_location_sharing.sql`).** Tables `location_shares` (one row per person who is sharing: the row is the switch; `lat`, `lng`, `accuracy_m`, `updated_at` hold the latest position only, null until the first one arrives and again when the partner stops) and `location_requests` (at most one per space: a pending "Share locations?" or a declined one, no location). Both have RLS on, no policy and no grant to `anon` or `authenticated`; only these security definer functions (pinned `search_path`, execute for `authenticated` only) reach them: `location_status()` (never contains a coordinate), `location_request()`, `location_respond(accept)`, `location_set_sharing(on)`, `location_publish(lat, lng, accuracy)` and `location_partner()`. No function takes a user id. Rules: consent kind `location` is required to ask, accept or switch on (`record_consent` and `withdraw_consent` now handle it; withdrawing calls `private.location_stop`); accepting turns on both switches; either person switching off deletes their own row at once and clears the other's coordinates, because seeing needs both switches; `location_partner()` returns nothing unless both are sharing, both are in the same *active* space, and the position is under 12 hours old; `location_publish` refuses in the read-only window (space not active) and within 20 seconds of the last update, and rounds to five decimals (about a metre). Everything is deleted when the space ends (trigger `relationships_location_cleanup`, which covers leaving and requesting account deletion) and with the profile (cascade). `private.purge_stale_locations()` clears positions older than 12 hours and requests older than 7 days; schedule it every 10 minutes (`supabase/functions/README.md`). pgTAP: `32-location.sql`, and the closed tables are listed in `01-structure.sql`. Known disclosure: `location_status()` tells each person whether the partner's switch is on (needed for "partner is not sharing"); it never says where anyone is.
+
+**As built, shared playlists (migration `20261220000100_playlists.sql`).** Table `playlist_links` (`id`, `relationship_id` cascading from the space, `added_by` set null when the person's account goes, `provider` `spotify`, `apple_music` or `youtube_music`, `kind` `playlist`, `album` or `track`, `url`, `title`, `created_at`). What is stored is the canonical link and an optional name of up to 60 characters, one line. There is no Spotify (or other music service) account data, no tokens, no track list, no listening history: Klin never calls any music service's API. RLS is on; members read it with `can_read_relationship`, so an ended space stays readable for the 30-day window and then goes with the space (the rows cascade when the space is purged, and `added_by` is cleared when an account is deleted). **Deviation from songs:** nothing is written straight to the table (no insert, update or delete grant to `authenticated`). `add_playlist_link(relationship, url, title)` and `remove_playlist_link(id)` are the only ways in, both security definer with a pinned `search_path` and execute for `authenticated` only. Add requires a current member (`not_found` otherwise, which includes an ended space), works out provider and kind from the link, takes `added_by` from the caller (there is no parameter for it), and raises `invalid_link`, `invalid_title`, `already_added` (same link twice in one space) or `limit_reached` (ten per space, enforced by a trigger and by locking the space row so two people adding at once cannot both pass). Either partner can remove any link. The link check is repeated as a table check constraint, so even the service key cannot store another host: `https://open.spotify.com/{playlist|album|track}/{22 letters and digits}`, `https://music.apple.com/{xx}/{playlist|album}/[{slug}/]{pl.id | digits}`, `https://music.youtube.com/playlist?list={id}`. It mirrors `apps/mobile/features/playlists/parse.ts`, which also strips tracking parameters and locale prefixes and accepts `youtube.com` links by rewriting them to the music.youtube.com form; keep the two in step. pgTAP `33-playlists.sql`.

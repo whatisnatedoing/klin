@@ -8,7 +8,7 @@ export type ErrorCode =
   | 'invalid_consent' | 'consent_required'
   | 'already_in_space' | 'not_in_space' | 'space_full' | 'space_ended' | 'invalid_status_change'
   | 'not_deleting' | 'try_again' | 'edit_window_closed' | 'message_deleted' | 'invalid_reply' | 'invalid_read_pointer'
-  | 'invalid_date' | 'too_many_photos' | 'empty_memory' | 'mood_locked' | 'letter_delivered' | 'letter_not_found' | 'limit_reached' | 'not_found' | 'bad_media' | 'bad_appreciation' | 'too_many_videos' | 'call_in_progress' | 'bad_call' | 'storage_full' | 'albums_full' | 'plus_required';
+  | 'invalid_date' | 'too_many_photos' | 'empty_memory' | 'mood_locked' | 'letter_delivered' | 'letter_not_found' | 'limit_reached' | 'not_found' | 'bad_media' | 'bad_appreciation' | 'too_many_videos' | 'call_in_progress' | 'bad_call' | 'storage_full' | 'albums_full' | 'plus_required' | 'invalid_location' | 'invalid_request' | 'invalid_link' | 'invalid_title' | 'already_added';
 
 /** Decision D3: how long a space stays readable after it ends. Must match private.read_only_window() in the database. */
 export const READ_ONLY_DAYS = 30;
@@ -57,7 +57,7 @@ const KNOWN: readonly ErrorCode[] = [
   'invalid_birthday', 'invalid_timezone', 'under_age', 'birthday_locked', 'already_onboarded', 'not_onboarded',
   'invalid_consent', 'consent_required', 'already_in_space', 'not_in_space', 'space_full', 'space_ended',
   'invalid_status_change', 'not_deleting', 'try_again', 'edit_window_closed', 'message_deleted', 'invalid_reply', 'invalid_read_pointer',
-  'invalid_date', 'too_many_photos', 'empty_memory', 'mood_locked', 'letter_delivered', 'letter_not_found', 'limit_reached', 'not_found', 'bad_media', 'bad_appreciation', 'too_many_videos', 'call_in_progress', 'bad_call', 'storage_full', 'albums_full', 'plus_required',
+  'invalid_date', 'too_many_photos', 'empty_memory', 'mood_locked', 'letter_delivered', 'letter_not_found', 'limit_reached', 'not_found', 'bad_media', 'bad_appreciation', 'too_many_videos', 'call_in_progress', 'bad_call', 'storage_full', 'albums_full', 'plus_required', 'invalid_location', 'invalid_request', 'invalid_link', 'invalid_title', 'already_added',
 ];
 
 // Chat -----------------------------------------------------------------------------------------------------------------
@@ -109,3 +109,34 @@ export const EVENT_TITLE_MAX = 120;
 export const EVENT_NOTES_MAX = 2000;
 export const EVENT_PLACE_MAX = 120;
 export const EVENT_MAX_SPAN_DAYS = 90;
+
+
+// Assistant ------------------------------------------------------------------------------------------------------------------
+// Private to the person using it. Nothing here is ever shared with a partner, and the app never sends any of it to analytics or crash reports.
+export type AssistantAttachmentKind = 'diary_entry' | 'memory' | 'letter';
+/** One thing the person chose to attach. Only their own items are accepted, and only ever one at a time by explicit choice. */
+export type AssistantAttachmentRef = { kind: AssistantAttachmentKind; id: string };
+export type AiConversationRow = { id: string; title: string; created_at: string; updated_at: string };
+export type AiMessageRow = {
+  id: string; conversation_id: string; role: 'user' | 'assistant'; body: string; created_at: string;
+  /** What the person chose to share with this message, exactly as it was sent. Present on their own messages only. */
+  attached_context: { label: string; text: string }[] | null;
+};
+/** ai_today(): messages used today, today's allowance on the person's plan, and whether the assistant is switched on for them. */
+export type AiToday = { used: number; daily_limit: number; enabled: boolean };
+/** What the `assistant` function says when it cannot answer. `try_again` and the network are the app's own. */
+export type AssistantErrorCode =
+  | 'assistant_off' | 'not_in_space' | 'limit_reached' | 'slow_down' | 'busy' | 'assistant_unavailable' | 'assistant_not_set_up'
+  | 'attachment_not_found' | 'bad_attachment' | 'too_many_attachments' | 'message_empty' | 'message_too_long' | 'bad_request'
+  | 'not_found' | 'not_signed_in' | 'try_again' | 'failed';
+export type AssistantReply = {
+  conversation_id: string;
+  /** null when nothing was stored (the day's allowance was used up and the reply was the safety message). */
+  message_id: string | null;
+  reply: { id: string | null; body: string };
+  /** True when the message suggested the person might be in distress or danger, so the reply is the fixed safety message and nothing was sent to the AI. */
+  safety: boolean;
+  stored: boolean;
+  /** How many messages are left today. */
+  remaining: number;
+};

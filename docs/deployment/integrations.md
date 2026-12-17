@@ -10,11 +10,13 @@ Vendor prices were read from the vendors' own pages on **13 Nov 2026**. Prices c
 | **Expo EAS** | Builds, submit, OTA updates | Cloud | Expo account + access token (CI) | Token: secret | Free plan fine until launch |
 | **Expo Push** | Push delivery | Cloud | FCM server credentials (Android), APNs key (iOS) uploaded to EAS | Keys: secret | Needs Apple + Firebase accounts |
 | **LiveKit Cloud** | Audio/video calls | Cloud | API key + secret, WebSocket URL | Key/secret: **secret** (in Edge Functions only) | Needs account; native call UI needs Apple VoIP/PushKit setup |
-| **OpenAI API** | AI assistant | Cloud | API key | **secret** (Edge Functions only) | Needs billing enabled; model name in env var |
+| **OpenAI API** | AI assistant | Cloud | API key | **secret** (Edge Functions only) | Needs billing enabled; model name in env var. A **processor** of what people type or attach to the assistant (see `docs/assistant-privacy-notes.md`); requests sent with `store: false` |
 | **RevenueCat** | Subscriptions and entitlements | Cloud | Project, public SDK keys (iOS/Android), webhook secret, secret API key | SDK keys public; webhook + API key secret | Needs App Store Connect + Play Console products first |
 | **Sentry** | Errors | Cloud | DSNs (public), auth token for source maps | Token: secret | Free for dev |
 | **PostHog** | Product analytics | Cloud (EU host) | Project key (public) | Public | Free tier covers launch |
 | **Vercel** | Website + admin hosting | Cloud | Team, project links, env vars | n/a | Pro plan once public (Hobby is non-commercial only) |
+| **Apple Maps / Google Maps** | Map picture in "Where we are" | Device (Apple Maps on iPhone, no key; Google Maps SDK on Android) | `GOOGLE_MAPS_ANDROID_API_KEY` (Maps SDK for Android only, restricted to package and signing certificate) | Restricted key; ships in the manifest | Optional: without it Android shows the distance in words only. Both providers receive the map area on screen, so list them as processors |
+| **Spotify embedded player** (open.spotify.com/embed) | Plays a Spotify link inside Klin | Device (a WebView on the phone, loaded only after the person taps "Load the Spotify player") | None. No API, no app registration, no login. Spotify's Web API is not used because Development Mode is capped at five users | n/a | Nothing to set up. Third party: Spotify sees the phone's IP address and may set cookies once the player loads. Apple Music and YouTube Music links are only stored and opened in their own app or site |
 | **Google Sign-In** | Auth | Google Cloud | OAuth client IDs: Web, iOS, Android | Client secret (web): secret | Needs Google Cloud project + consent screen |
 | **Sign in with Apple** | Auth | Apple | Services ID, key (`.p8`), team ID | Key: secret | Needs paid Apple Developer account |
 | **Transactional email (SMTP)** | Verification and reset emails | Provider of choice (e.g. Resend, Postmark) | SMTP creds, verified sending domain (SPF/DKIM/DMARC) | secret | **Required for production**: Supabase's default sender is not for production use |
@@ -35,6 +37,7 @@ Rules for all of them (from the brief): integrations are called only through bac
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` / `_ANDROID_KEY` | mobile | yes | RevenueCat public SDK keys |
 | `EXPO_PUBLIC_POSTHOG_KEY` / `_HOST` | mobile, web | yes | |
 | `EXPO_PUBLIC_SENTRY_DSN` | mobile | yes | |
+| `GOOGLE_MAPS_ANDROID_API_KEY` | mobile build (EAS secret) | restricted | Android map in "Where we are"; not `EXPO_PUBLIC`; the app only learns whether it was set |
 | `EAS_PROJECT_ID` | mobile build | yes for push | The Expo project id from `eas init`; without it the app cannot register for push |
 | `PUSH_SECRET` | Edge Functions secret, and Vault `push_secret` | yes for push | Shared secret between the database, the scheduler and `send-push` |
 | `EXPO_ACCESS_TOKEN` | Edge Functions secret | no | Only if Expo's enhanced push security is turned on |
@@ -89,6 +92,8 @@ Rules for all of them (from the brief): integrations are called only through bac
 | RevenueCat | Usage | **$0 until $2,500 monthly tracked revenue, then 1%** | ⚠ From a 2023 post (updated 2024); the current pricing page did not load, so verify |
 | Expo Push | | Free | Delivery through Expo's service |
 | Email provider | | ⚠ unverified | Low volume is typically cheap or free; verify chosen provider |
+
+**OpenAI as a processor.** The `assistant` Edge Function sends OpenAI the person's typed message, up to three items they attached, and up to the last twelve turns of that chat, through Chat Completions with `store: false`, a 400-token reply cap and a 20 second timeout (one retry on 5xx or timeout, none on 4xx). No name, email, user id or partner detail is sent. `store: false` stops OpenAI keeping the request as a stored completion; it does **not** by itself promise zero retention, and OpenAI may hold API requests for a short period for abuse monitoring under its own terms. Before launch: read OpenAI's current API data-usage and retention terms, sign its data processing addendum, decide on the region setting if one is offered, and set a monthly spend limit on the key. Do not state a retention period or "never leaves your phone"-style claims until that is done. Secrets: `OPENAI_API_KEY`, `OPENAI_MODEL` (`supabase secrets set`, see `supabase/functions/README.md`).
 
 **OpenAI note.** The page I read says `gpt-5-mini` is deprecated and recommends a newer model whose price I haven't checked. The production model is therefore **not chosen yet** (it is a config value). The cost model below uses the `gpt-5-mini` rate as a reference and a 5× safety margin.
 

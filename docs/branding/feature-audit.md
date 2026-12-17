@@ -54,7 +54,7 @@ Written at the end of Phase 5 (7 December 2026). "Built" means the screens and t
 | Daily question | Built | Reveal after you both answer |
 | Mood check-ins | Built | Notes private unless shared |
 | Streaks, off by default | Built | Both must opt in; either-of-us or both-of-us |
-| **The assistant** | Not built | Phase 6 |
+| **The assistant** | Backend built and tested; no screen yet | Database, Edge Function and the app's data layer are done and unit-tested (not run against real OpenAI). Needs the chat screen, consent and delete controls, and the secrets. Say "coming" on the site until the screen ships |
 
 ## Discover
 
@@ -62,7 +62,9 @@ Written at the end of Phase 5 (7 December 2026). "Built" means the screens and t
 |---|---|---|
 | Date ideas | Built | |
 | Shared music | Built | Links, not playback |
+| Shared playlists (Songs) | Built | No Spotify, Apple Music or YouTube Music login anywhere (Spotify's API is capped at five users in Development Mode, so it cannot be used for a public launch). One partner pastes a link; Klin stores the link and an optional name (up to 60 characters), up to ten per space, and both see it. Spotify links can be played in the app through Spotify's embedded player, which is a third party and is only contacted after the person taps "Load the Spotify player". Every link has Open in Spotify / Apple Music / YouTube Music. Plays whatever the person's Spotify allows (often a preview); not listening together, not synced. Not run on a device; the WebView lock-down and Spotify's embed behaviour inside it need a device check |
 | Long-distance mode | Built | Phase 5.8 |
+| Where we are (live location on a map) | Built | Off until both agree; each person controls only their own switch; latest position only, hidden after 12 hours; foreground only. Needs a development or store build with a Google Maps key on Android (Expo Go works). Not run on a device |
 
 ## Plans and money
 
@@ -81,6 +83,6 @@ Each *Not built* row is either built before launch or taken off the site. Sugges
 
 - **Built in 5.9 (the small group):** chat search, photos on diary entries and bucket items, memory videos, read-only mode for ended spaces, an unread dot, little appreciations.
 - **Built in 6.2:** Plus and the paywall (limits, subscriptions, webhook, screen).
-- **Build with Phase 6:** the assistant, anniversary experiences.
+- **Build with Phase 6:** the assistant's screens (backend built), anniversary experiences.
 - **Built in 5.10 and 5.11:** voice notes, albums.
 - **Built in 5.12:** recaps (counts, not a written story).
