@@ -1,5 +1,7 @@
 # Klin — Screen Inventory (Phase 1)
 
+> Note (December 2026): the assistant screens (chat, attach, settings) were removed along with the feature.
+
 Every screen in the mobile app, grouped by module. Route paths follow Expo Router conventions. Each screen must ship with the states listed in the brief (loading, empty, error, offline), so only *notable* states are called out below.
 
 Legend: **S** = screen · **Sh** = bottom sheet · **M** = modal / dialog · **Plus** = Klin Plus feature or limit applies

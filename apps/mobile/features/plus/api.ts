@@ -8,6 +8,6 @@ export async function fetchMyPlan(relationshipId: string) {
   return { plan: row ? ({ ...row, memory_used_bytes: Number(row.memory_used_bytes), memory_limit_bytes: Number(row.memory_limit_bytes) } as MyPlan) : null, error };
 }
 export async function fetchLimits() {
-  const { data, error } = await supabase.from('plan_limits').select('plan, memory_storage_mb, albums_max, recap_days_max, ai_messages_per_day');
+  const { data, error } = await supabase.from('plan_limits').select('plan, memory_storage_mb, albums_max, recap_days_max');
   return { rows: (data ?? []) as PlanLimits[], error };
 }

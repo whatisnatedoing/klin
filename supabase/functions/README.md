@@ -8,7 +8,6 @@ Edge Functions. All are Deno, both keep their logic in a `handler.ts` that the t
 | `send-push` | the database (the moment something is queued) and the scheduler (every minute), with a shared secret | Sends the notifications waiting in `push_outbox` through Expo, queues calendar reminders that have come due, checks Expo's receipts, and switches off device tokens that Expo reports as gone. Returns counts only. |
 | `call-token` | the app, with the person's own token | Signs the ticket that lets one of the two people on a call into that call's LiveKit room, only while the call is ringing or answered. Reads the call as the caller, so the database decides who may ask. Needs `LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`. |
 | `revenuecat-webhook` | RevenueCat, with a shared secret in the Authorization header | Turns a subscription event (purchase, renewal, cancellation, refund, billing problem, expiry) into one call to `apply_subscription_event`. Events it does not use are answered with success so they are not resent; a database failure answers 500 so RevenueCat tries again. Needs `REVENUECAT_WEBHOOK_SECRET`. |
-| `assistant` | the app, with the person's own token | One message in, one short reply out, for the private assistant. Checks the person is signed in, has switched the assistant on and is in a space; reads anything they attached as them (own diary entries, memories and letters only); takes one message from the plan's daily allowance (`ai_reserve`); answers a distress message with a fixed reply without calling OpenAI; otherwise calls OpenAI Chat Completions with `store: false`, stores the reply (`ai_complete`) or gives the message back (`ai_release`). Needs `OPENAI_API_KEY`, `OPENAI_MODEL`. |
 | `purge-deleted` | the scheduler, with a shared secret | Removes accounts past their grace period and spaces past their read-only window: **files first, then the records**. Also expires old invitations and discards spaces nobody joined. Returns counts only. |
 
 ## Environment
@@ -128,17 +127,3 @@ The tests for the ticket and the function run with the app's tests (`apps/mobile
 7. Test with a sandbox tester (App Store) or a licence tester (Google Play) in a development build before any real money moves. Sandbox purchases are recorded as such.
 
 Not handled yet, and to do before launch: a RevenueCat `TRANSFER` event (a store account moving between app users) is ignored, so a restore onto a different Klin account would need a manual look; and deleting a Klin account does not yet delete that person's RevenueCat customer record, which the deletion flow should do through RevenueCat's API.
-
-
-## Assistant (OpenAI)
-
-The assistant is private to each person and nothing goes to OpenAI unless the person typed it or attached it. The key and the call live only in this function.
-
-1. Create an API key in the OpenAI dashboard for this project only, with a spend limit. Pick the model you want; it is configuration, not code.
-2. `supabase secrets set OPENAI_API_KEY="<key>" OPENAI_MODEL="<model name>"`. With either missing, the function answers `assistant_not_set_up` (503) and calls nothing. Changing the model later is another `secrets set`, with no redeploy of the app.
-3. `supabase functions deploy assistant` (no flag): **JWT verification stays on**, because the function needs the signed-in person. It also checks the token again itself (`auth.getUser`), so a leaked anon key alone gets nothing.
-4. Nothing to schedule. The daily allowance comes from `plan_limits.ai_messages_per_day` (10 on Free, 100 on Plus) and resets on the person's own calendar day.
-5. Requests go to `https://api.openai.com/v1/chat/completions` with `store: false`. 20 second timeout per attempt; a 5xx or timeout is tried once more, a 4xx never is. If the call fails the message is given back (`ai_release`), so a failure costs the person nothing.
-6. Logs carry short codes only (never a message, an attachment or a reply). Keep it that way when editing, and do not turn on request logging for this function in any proxy in front of it.
-
-The tests (`apps/mobile/tests/assistant.test.ts`) use a fake `fetch` and fake clients. Nothing in the repo has been run against the real OpenAI API: do one real call with a test account before launch.

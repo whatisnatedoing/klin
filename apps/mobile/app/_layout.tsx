@@ -55,9 +55,6 @@ function Routes() {
           <Stack.Screen name="profile-name" options={{ presentation: 'modal' }} />
           <Stack.Screen name="nickname" options={{ presentation: 'modal' }} />
           <Stack.Screen name="notifications" />
-          <Stack.Screen name="assistant/index" />
-          <Stack.Screen name="assistant/attach" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="assistant/settings" />
           <Stack.Screen name="daily/index" />
           <Stack.Screen name="daily/history" />
           <Stack.Screen name="mood/index" />

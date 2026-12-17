@@ -22,8 +22,6 @@ import { Hero } from '@/features/home/Hero';
 import { longDate } from '@/features/home/together';
 import { WhereWeAreRow } from '@/features/location/Entry';
 import { Row, RowIcon } from '@/features/profile/Row';
-import { useAssistantToday } from '@/features/assistant/hooks';
-import { profileLine } from '@/features/assistant/view';
 import { useSession } from '@/features/session/SessionProvider';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
@@ -96,7 +94,6 @@ export default function Profile() {
   };
 
   const INK = '#17151C';
-  const assistant = useAssistantToday();
   const active = mySpace?.status === 'active';
   const together = mySpace?.status === 'active' ? mySpace.startedOn : null;
   const lead = mySpace?.status === 'active' && partner
@@ -147,10 +144,6 @@ export default function Profile() {
               <SwitchRow label="Long distance" hint="Shows each other's local time and the next visit. Uses your phone's time zone, never your location." value={!!mySpace.longDistance} onChange={(v) => { void toggleDistance(v); }} />
             </Card>
           </> : null}
-
-          <Group title="Assistant" />
-          <Row tile={c.bgSunken} icon={<RowIcon name="bubble" color={c.textPrimary} />} title="Assistant" value={profileLine(assistant.data, !assistant.isLoading && !assistant.isError)}
-            label={`Assistant. ${profileLine(assistant.data, !assistant.isLoading && !assistant.isError)}`} hint="Opens assistant settings, where you can turn it off or delete its chats" onPress={() => router.push('/assistant/settings')} />
 
           <Group title="Privacy and your data" />
           <AccountPanel header={false} parts={['privacy']} />

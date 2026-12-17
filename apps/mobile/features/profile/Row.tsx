@@ -9,10 +9,10 @@ import { AnimatedPressable, usePress } from '@/lib/press';
 import { useTheme } from '@/lib/theme';
 
 /** Small line icons for the Profile rows, drawn like the tab icons: square joins and caps. */
-export function RowIcon({ name, color, size = 20 }: { name: 'bell' | 'spark' | 'bubble'; color: string; size?: number }) {
+export function RowIcon({ name, color, size = 20 }: { name: 'bell' | 'spark'; color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth={1.75} strokeLinejoin="miter" strokeLinecap="square" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      {name === 'bell' ? <Path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /> : name === 'bubble' ? <Path d="M4 5h16v11H10l-4 4v-4H4zM9 10.5h6" /> : <Path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z" />}
+      {name === 'bell' ? <Path d="M6 17V11a6 6 0 0 1 12 0v6l1.5 2h-15zM10 21h4" /> : <Path d="M12 3.5l1.9 5.6 5.6 1.9-5.6 1.9L12 18.5l-1.9-5.6L4.5 11l5.6-1.9z" />}
     </Svg>
   );
 }

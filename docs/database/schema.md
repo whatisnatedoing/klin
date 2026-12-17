@@ -32,7 +32,7 @@ Every table named in the brief exists, except where a better structure replaces 
 | `subscriptions` | As named | Plus `relationship_entitlements` (derived) and `plan_limits` (configurable) |
 | `support_tickets`, `user_reports`, `admin_users`, `admin_audit_logs` | As named | Plus `support_ticket_notes` |
 
-Tables added beyond the brief: `devices`, `consents`, `conversation_members`, `event_responses`, `calendar_event_exceptions`, `recaps`, `surprises`, `date_ideas`, `shared_list_items`, `ai_conversations`, `ai_messages`, `ai_usage`.
+Tables added beyond the brief: `devices`, `consents`, `conversation_members`, `event_responses`, `calendar_event_exceptions`, `recaps`, `surprises`, `date_ideas`, `shared_list_items`. (`ai_conversations`, `ai_messages` and `ai_usage` were designed for the assistant, which was removed in December 2026 before its migration was ever applied; they do not exist.)
 
 ## 2. Entity-relationship diagrams
 
@@ -63,7 +63,7 @@ erDiagram
   user_preferences {
     uuid user_id PK,FK
     jsonb notifications
-    boolean ai_enabled
+    boolean ai_enabled "unused since the assistant was removed"
     boolean app_lock_enabled
     text theme "system|light|dark"
     text analytics_consent
@@ -495,9 +495,6 @@ erDiagram
   profiles ||--o{ support_tickets : opens
   support_tickets ||--o{ support_ticket_notes : has
   admin_users ||--o{ admin_audit_logs : performs
-  profiles ||--o{ ai_conversations : has
-  ai_conversations ||--o{ ai_messages : contains
-  profiles ||--o{ ai_usage : accrues
 
   notifications {
     uuid id PK
@@ -539,7 +536,7 @@ erDiagram
   plan_limits {
     text plan PK "free|plus"
     int memory_storage_mb
-    int ai_messages_per_day
+    int ai_messages_per_day "unused since the assistant was removed"
     int video_max_mb
     jsonb features
   }
@@ -588,37 +585,12 @@ erDiagram
     inet ip
     timestamptz created_at
   }
-  ai_conversations {
-    uuid id PK
-    uuid user_id FK
-    text title
-    timestamptz created_at
-    timestamptz updated_at
-  }
-  ai_messages {
-    uuid id PK
-    uuid conversation_id FK
-    uuid user_id FK
-    text role "user|assistant"
-    text body
-    jsonb attached_context "what the user chose to include"
-    uuid in_reply_to FK
-    date charged_day
-    timestamptz created_at
-  }
-  ai_usage {
-    uuid user_id PK,FK
-    date day PK
-    int messages
-    int tokens_in
-    int tokens_out
-  }
 ```
 
 Notes
 - `notifications` are per-user rows; `notification_deliveries` give the delivery tracking the brief asks for (tickets, receipts, retries, dead tokens).
 - `subscriptions` is written only by the RevenueCat webhook. `relationship_entitlements` is derived (materialised on each webhook and by a nightly reconciler) so RLS and feature gates read one row.
-- `ai_*` tables are **user-private**; partners and admins have no policy.
+- **Removed December 2026: the AI assistant** (cost). Its tables (`ai_conversations`, `ai_messages`, `ai_usage`) and functions were never created in the live database, because the migration was deleted before it was applied. Two leftovers remain in the schema and are **unused**: the `ai` consent kind (and `user_preferences.ai_enabled`, which it switches) and `plan_limits.ai_messages_per_day`. They are harmless and were left alone so no already-applied migration had to change.
 - `admin_audit_logs` is append-only.
 
 ## 3. Retention
@@ -631,7 +603,6 @@ Notes
 | Account deletion | 14-day grace, then personal data purged; shared content authored by the user handled per D3 |
 | Notifications and deliveries | 90 days |
 | Calls | Metadata 12 months |
-| AI conversations | Until the user deletes them; unused > 12 months auto-expire (configurable) |
 | Reports | 24 months after resolution; evidence snapshots purged earlier (6 months) |
 | Support tickets | 24 months after closure |
 | Audit logs | 7 years (accountability); contain no user content |
@@ -668,7 +639,6 @@ Legend: **R** read, **W** write (insert/update), **D** delete. "Partner" = the o
 | notifications | R own | none | none | metadata |
 | subscriptions | R own | none | none | finance_readonly R |
 | relationship_entitlements | R members | R | none | R |
-| ai_conversations, ai_messages, ai_usage | R/W/D own | none | none | none (usage counts only) |
 | user_reports | C own (reporter) | none | none | R/W moderator |
 | support_tickets | R/W own | none | none | R/W support |
 | admin_users, admin_audit_logs | none | none | none | R/W via functions; logs append-only |
@@ -735,7 +705,7 @@ These were deliberate, made while writing the migrations, and the tests in `supa
 |---|---|
 | Phase 4 | memories domain |
 | Phase 5 | calendar and milestones; prompts, questions, mood, diary, letters, surprises; streaks, bucket list, date ideas, songs, places, lists |
-| Phase 6 | subscriptions and entitlements; calls and AI tables (notifications are built) |
+| Phase 6 | subscriptions and entitlements; and calls (notifications are built; the AI tables were dropped from the plan in December 2026) |
 | Phase 7 | admin, reports, tickets, audit logs |
 
 Order is chosen so each migration ships with its RLS and its pgTAP tests; nothing is merged without both. The scheduled jobs are set up per project from `supabase/functions/README.md`, not in a migration, because they need that project's URL and secret.
@@ -764,11 +734,11 @@ Order is chosen so each migration ships with its RLS and its pgTAP tests; nothin
 
 **As built, calls (migration `20261215000100_calls.sql`).** `calls` (caller, callee, `audio` or `video`, status `ringing`, `answered`, `declined`, `cancelled`, `missed` or `ended`, and when it was answered and ended). Nobody can write the table directly. `start_call(id, relationship, kind)`, `answer_call(id)`, `end_call(id)` and `miss_call(id)` are the only ways in, each checking you are one of the two people on the call. Only one call can be ringing or going in a space (a unique index), `call_in_progress` if a second is started. A call that rang for over a minute is missed whatever anyone's phone says: `private.settle_calls()` settles it (and queues the "missed call" push), and runs by itself whenever either of you starts or answers a call, and every minute on the schedule. `answer_call` hands back the call as it stands rather than raising when it is too late, because an error would undo the settling. Pushes: `call_incoming` and `call_missed`, both following the "messages" switch. Rows are readable by the two people while the space can be read, so call history is part of the 30 days of reading after a space ends, and it is deleted with the space.
 
-**As built, Klin Plus (migration `20261216000100_plus.sql`).** `plan_limits` (free and plus: memory storage MB, albums, longest recap in days, assistant messages a day; readable by everyone signed in, changed only by the service role), `subscriptions` (one row per person, readable only by that person, written only by `apply_subscription_event`, which only the service role may call and which ignores an event that is older than or the same as the last one applied), and `my_plan(relationship)` for the Plus screen. **Deviation from the design above:** there is no `relationship_entitlements` table. Whether a space is on Plus is worked out on the spot by `private.is_plus` from the two partners' live subscriptions (trial, active, grace, billing retry, or cancelled with time left, and a period end still in the future), so Plus ends by itself and there is no job to keep a copy fresh. Limits are enforced where the data goes in: a trigger on `memory_media` (`storage_full`), the albums trigger (`albums_full`), and `recap()` (`plus_required` for a stretch longer than the plan allows). Existing rows over a new limit are left alone; only new ones are refused.
+**As built, Klin Plus (migration `20261216000100_plus.sql`).** `plan_limits` (free and plus: memory storage MB, albums, longest recap in days, and an assistant messages a day column that nothing uses any more; readable by everyone signed in, changed only by the service role), `subscriptions` (one row per person, readable only by that person, written only by `apply_subscription_event`, which only the service role may call and which ignores an event that is older than or the same as the last one applied), and `my_plan(relationship)` for the Plus screen. **Deviation from the design above:** there is no `relationship_entitlements` table. Whether a space is on Plus is worked out on the spot by `private.is_plus` from the two partners' live subscriptions (trial, active, grace, billing retry, or cancelled with time left, and a period end still in the future), so Plus ends by itself and there is no job to keep a copy fresh. Limits are enforced where the data goes in: a trigger on `memory_media` (`storage_full`), the albums trigger (`albums_full`), and `recap()` (`plus_required` for a stretch longer than the plan allows). Existing rows over a new limit are left alone; only new ones are refused.
 
 **As built, anniversary (migration `20261217000100_anniversary.sql`).** `private.enqueue_anniversaries(now)` is meant to run hourly. For each active member whose own local time (from `profiles.timezone`) has reached 08:00 on the month and day in `relationships.started_on`, and where at least a whole year has passed, it queues one `anniversary` push ("Happy anniversary", "N years together"), keyed by space and year so running it again never sends twice. A 29 February start is kept on 28 February in years with no 29th. The push falls under the "reminders" switch. Only the together-since date is pushed; other milestones are not. `memories_on_day(relationship, date)` is a security-invoker function returning up to 12 ids of memories kept on that month and day in earlier years, which is what "On this day" shows. Nothing is stored.
 
-**As built, the assistant (migration `20261218000100_assistant.sql`).** Tables `ai_conversations` (`user_id` cascading from the profile, a title cut from the first message, 80 characters at most), `ai_messages` (`role` `user` or `assistant`, `body` up to 8000 characters, `attached_context` only on the person's own messages: an array of up to five `{label, text}` items, 8 KB at most, kept so the person can see exactly what was shared; `in_reply_to`, with a unique index so a question has one reply; `charged_day`, the day whose allowance it used) and `ai_usage` (one row per person per day: messages, tokens in, tokens out; rows older than 35 days are deleted as the person next sends). All three have row level security with select for the owner only (and delete on conversations, which takes the messages with it); nobody has insert or update from the app, and `service_role` has **no table privileges at all**, so there is no admin read path through the API. The `assistant` Edge Function works through four service-role-only functions: `ai_rate_ok` (8 messages a minute, a refused call still counts), `ai_reserve` (refuses unless `user_preferences.ai_enabled`, the person is in a pending or active space and has not asked for deletion; takes one message from `plan_limits.ai_messages_per_day` with an atomic upsert, so concurrent calls cannot overspend; stores the question; returns the last twelve turns), `ai_complete` (stores the reply and token counts, once per question) and `ai_release` (deletes an unanswered question and gives the message back to the day it was taken from). Clients get `ai_today()` (used, limit, enabled) and `delete_all_assistant_chats()`. Consent is `record_consent('ai', ...)` and `withdraw_consent('ai')` from the identity migration; withdrawing turns the assistant off but leaves the person's history visible and deletable. Leaving a space does not touch chats (they were never shared); account deletion switches the assistant off at once and the chats go with the profile when the purge runs. Tests: `31-assistant.sql` (126 assertions) and `supabase/tests/concurrency-assistant.sh` (parallel sessions, exactly the limit granted).
+**Removed, the assistant (December 2026).** The assistant was dropped to save running costs. Its migration (`20261218000100_assistant.sql`) was never applied and has been deleted, so none of its tables or functions exist. The identity migration's `ai` consent kind (with `user_preferences.ai_enabled`) and the plus migration's `plan_limits.ai_messages_per_day` column remain, unused, because those migrations were already applied.
 
 **As built, where we are (migration `20261219000100_location_sharing.sql`).** Tables `location_shares` (one row per person who is sharing: the row is the switch; `lat`, `lng`, `accuracy_m`, `updated_at` hold the latest position only, null until the first one arrives and again when the partner stops) and `location_requests` (at most one per space: a pending "Share locations?" or a declined one, no location). Both have RLS on, no policy and no grant to `anon` or `authenticated`; only these security definer functions (pinned `search_path`, execute for `authenticated` only) reach them: `location_status()` (never contains a coordinate), `location_request()`, `location_respond(accept)`, `location_set_sharing(on)`, `location_publish(lat, lng, accuracy)` and `location_partner()`. No function takes a user id. Rules: consent kind `location` is required to ask, accept or switch on (`record_consent` and `withdraw_consent` now handle it; withdrawing calls `private.location_stop`); accepting turns on both switches; either person switching off deletes their own row at once and clears the other's coordinates, because seeing needs both switches; `location_partner()` returns nothing unless both are sharing, both are in the same *active* space, and the position is under 12 hours old; `location_publish` refuses in the read-only window (space not active) and within 20 seconds of the last update, and rounds to five decimals (about a metre). Everything is deleted when the space ends (trigger `relationships_location_cleanup`, which covers leaving and requesting account deletion) and with the profile (cascade). `private.purge_stale_locations()` clears positions older than 12 hours and requests older than 7 days; schedule it every 10 minutes (`supabase/functions/README.md`). pgTAP: `32-location.sql`, and the closed tables are listed in `01-structure.sql`. Known disclosure: `location_status()` tells each person whether the partner's switch is on (needed for "partner is not sharing"); it never says where anyone is.
 

@@ -50,14 +50,6 @@ export const privacy: LegalSection[] = [
     ],
   },
   {
-    id: 'assistant',
-    title: 'The assistant',
-    body: [
-      'The assistant is optional and you can turn it off in Privacy settings. It starts with no access to your messages, diary or mood notes. It sees only what you type to it and what you explicitly choose to attach, and the app shows you what will be sent before you send it.',
-      'Your request is sent through our servers to our AI provider, [AI provider], so it can reply. [Provider data-use terms to be confirmed, including whether content is used for training and how long it is kept.] Your conversations with the assistant are private to you and you can delete them at any time. The assistant is not a therapist and does not diagnose anything. If a conversation suggests you are in distress, it will point you to support.',
-    ],
-  },
-  {
     id: 'analytics',
     title: 'Analytics and cookies',
     body: [
@@ -72,7 +64,6 @@ export const privacy: LegalSection[] = [
     list: [
       'Supabase: database, file storage and sign-in. [Region: to be confirmed.]',
       'LiveKit: voice and video calls.',
-      'OpenAI: the assistant, only when you use it.',
       'RevenueCat, Apple and Google: subscriptions and payments.',
       'Expo, Apple and Google: delivering push notifications. By default a notification says who it is from and what kind of thing it is, not what it says; the words only travel this way if you turn on “Show the words”.',
       'Sentry: error monitoring. PostHog: analytics, with consent.',
@@ -143,11 +134,6 @@ export const terms: LegalSection[] = [
     id: 'rules',
     title: 'What is not allowed',
     body: ['Please do not use Klin to harass, threaten, stalk or monitor another person, to share illegal content or content involving anyone under 18, to impersonate someone, or to attack or misuse the service. You can report content in the app. We may suspend accounts that break these rules.'],
-  },
-  {
-    id: 'assistant',
-    title: 'The assistant',
-    body: ['The assistant offers suggestions and is not a substitute for professional advice. It is not a therapist and does not diagnose. It can be wrong. If you are in danger or need urgent help, contact local emergency services.'],
   },
   {
     id: 'plus',

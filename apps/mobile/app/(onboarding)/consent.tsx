@@ -22,14 +22,13 @@ export default function Consent() {
   const draft = useDraft();
   const [agreed, setAgreed] = useState(false);
   const [analytics, setAnalytics] = useState(false);
-  const [assistant, setAssistant] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const submit = async () => {
     if (!draft.birthday || !draft.firstName) return router.replace('/you');
     setBusy(true); setError(null);
-    const { error: err } = await finishOnboarding({ firstName: draft.firstName, birthday: draft.birthday, analytics, assistant });
+    const { error: err } = await finishOnboarding({ firstName: draft.firstName, birthday: draft.birthday, analytics });
     if (err) {
       setBusy(false);
       if (errorCode(err) === 'under_age') return router.replace('/age-gate');
@@ -63,15 +62,6 @@ export default function Consent() {
             <Button label="Read the Privacy Policy" kind="secondary" onPress={() => openLegal('privacy')} />
           </View>
         ) : null}
-      </Card>
-      <Card>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
-          <View style={{ flex: 1, gap: space[1] }}>
-            <Text variant="bodyStrong">The assistant</Text>
-            <Text variant="small" tone="textSecondary">Help finding the words. Off until you turn it on. Only you see it, and it only sees what you type or choose to attach. It is not a therapist. Turning it on records your agreement, and what you send is processed by OpenAI to write the reply.</Text>
-          </View>
-          <Switch accessibilityLabel="The assistant" value={assistant} onValueChange={setAssistant} trackColor={{ true: c.roseFill, false: c.borderSubtle }} thumbColor={assistant ? c.actionPrimaryBg : c.bgRaised} />
-        </View>
       </Card>
       <Card>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space[3] }}>

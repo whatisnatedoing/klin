@@ -54,7 +54,7 @@ Written at the end of Phase 5 (7 December 2026). "Built" means the screens and t
 | Daily question | Built | Reveal after you both answer |
 | Mood check-ins | Built | Notes private unless shared |
 | Streaks, off by default | Built | Both must opt in; either-of-us or both-of-us |
-| **The assistant** | Backend built and tested; no screen yet | Database, Edge Function and the app's data layer are done and unit-tested (not run against real OpenAI). Needs the chat screen, consent and delete controls, and the secrets. Say "coming" on the site until the screen ships |
+| ~~The assistant~~ | Removed (December 2026) | Dropped to save running costs. Taken off the site; no screens, function or tables remain (the unused `ai` consent kind and `plan_limits.ai_messages_per_day` column are left in the database) |
 
 ## Discover
 
@@ -83,6 +83,6 @@ Each *Not built* row is either built before launch or taken off the site. Sugges
 
 - **Built in 5.9 (the small group):** chat search, photos on diary entries and bucket items, memory videos, read-only mode for ended spaces, an unread dot, little appreciations.
 - **Built in 6.2:** Plus and the paywall (limits, subscriptions, webhook, screen).
-- **Build with Phase 6:** the assistant's screens (backend built), anniversary experiences.
+- **Build with Phase 6:** anniversary experiences. (The assistant's screens were dropped in December 2026.)
 - **Built in 5.10 and 5.11:** voice notes, albums.
 - **Built in 5.12:** recaps (counts, not a written story).

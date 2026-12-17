@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { canSell, comparison, dateWords, headline, nearlyFull, sizeWords, storageLine, usedFraction, type MyPlan, type PlanLimits } from '../features/plus/state';
 
 const plan = (o: Partial<MyPlan> = {}): MyPlan => ({ plan: 'free', plus_until: null, covered_by: null, memory_used_bytes: 0, memory_limit_bytes: 1073741824, albums_used: 0, albums_max: 5, recap_days_max: 62, ...o });
-const free: PlanLimits = { plan: 'free', memory_storage_mb: 1024, albums_max: 5, recap_days_max: 62, ai_messages_per_day: 10 };
-const plus: PlanLimits = { plan: 'plus', memory_storage_mb: 25600, albums_max: 20, recap_days_max: 366, ai_messages_per_day: 100 };
+const free: PlanLimits = { plan: 'free', memory_storage_mb: 1024, albums_max: 5, recap_days_max: 62 };
+const plus: PlanLimits = { plan: 'plus', memory_storage_mb: 25600, albums_max: 20, recap_days_max: 366 };
 
 describe('Plus words', () => {
   it('writes sizes plainly', () => {

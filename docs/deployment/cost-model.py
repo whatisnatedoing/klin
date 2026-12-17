@@ -2,6 +2,7 @@
 
 Vendor rates read from vendor pages on 2026-11-13 (see integrations.md for sources and
 which ones are unverified). Change ASSUMPTIONS and re-run:  python3 cost-model.py
+December 2026: the AI assistant line was removed along with the feature.
 """
 
 ASSUMPTIONS = dict(
@@ -14,10 +15,6 @@ ASSUMPTIONS = dict(
     video_share=0.5,
     mb_per_video_call=200,       # downstream, both participants
     mb_per_audio_call=20,
-    ai_user_share=0.15,
-    ai_msgs_per_user=30,
-    ai_cost_per_msg=0.0013,      # 2,000 in + 400 out tokens at gpt-5-mini rates (model deprecated)
-    ai_margin=5,
     events_per_mau=300,
     plus_price=4.99,             # illustrative placeholder; pricing is configurable
 )
@@ -63,30 +60,26 @@ def model(couples, a=ASSUMPTIONS):
     else:
         livekit = 500 + max(0, minutes - 1_500_000) * 0.0004 + max(0, gb - 3_000) * 0.10
 
-    ai = users * a["ai_user_share"] * a["ai_msgs_per_user"] * a["ai_cost_per_msg"]
-
     lines = {
         "Supabase": supabase,
         "LiveKit": livekit,
-        "OpenAI (reference rate)": ai,
         "PostHog": posthog(users * a["events_per_mau"]),
         "Sentry (Team, base only)": 29,
         "Vercel Pro (1 seat)": 20,
         "Expo EAS": 0 if couples <= 500 else 19,
     }
     total = sum(lines.values())
-    with_margin = total - ai + ai * a["ai_margin"]
     net_per_sub = a["plus_price"] * 0.85 * 0.99  # 15% store commission, 1% RevenueCat
-    return lines, total, with_margin, total / net_per_sub
+    return lines, total, total / net_per_sub
 
 
 if __name__ == "__main__":
     for label, couples in (("Launch", 500), ("Early growth", 5000), ("Scale", 50000)):
-        lines, total, with_margin, subs = model(couples)
+        lines, total, subs = model(couples)
         print(f"\n== {label}: {couples:,} couples / {2 * couples:,} users")
         for k, v in lines.items():
             print(f"   {k:28s} ${v:9,.0f}")
-        print(f"   {'TOTAL':28s} ${total:9,.0f}   (AI at x{ASSUMPTIONS['ai_margin']}: ${with_margin:,.0f})")
+        print(f"   {'TOTAL':28s} ${total:9,.0f}")
         print(f"   break-even Plus subscribers: {subs:,.0f} ({subs / couples * 100:.1f}% of couples)")
 
     half = dict(ASSUMPTIONS, storage_gb_per_couple=1.0, egress_gb_per_couple=1.0)

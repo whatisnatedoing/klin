@@ -68,16 +68,6 @@ export const sections = {
       { text: 'Write down five places for one day', done: false },
     ],
   },
-  assistant: {
-    title: 'A little help finding the right words.',
-    body: 'Sometimes you know what you feel but not how to say it. The assistant can suggest ways to start a conversation, draft an appreciation note or help you think through something difficult.',
-    points: [
-      'It only sees what you choose to show it.',
-      'You can turn it off at any time.',
-      'It is not a therapist and does not diagnose anything.',
-    ],
-    link: { label: 'How the assistant handles your data', href: '/privacy#assistant' },
-  },
   how: {
     title: 'Three steps to get started.',
     steps: [
@@ -107,7 +97,6 @@ export const sections = {
       ['Calendar', 'Shared calendar', 'Advanced reminders'],
       ['Daily questions', 'One a day', 'One a day, plus premium activities'],
       ['Journaling', 'Basic journaling', 'Extended diary'],
-      ['Assistant', 'A few messages a day', 'A higher daily limit'],
       ['Anniversaries', 'Milestones and countdowns', 'Anniversary experiences'],
       ['Look and feel', 'Light and dark', 'Custom themes'],
     ] as const,
@@ -151,7 +140,7 @@ export const faqs: Faq[] = [
   },
   {
     q: 'What is Klin Plus?',
-    a: 'An optional subscription that gives you more storage, advanced recaps and reminders, custom themes, a higher daily limit for the assistant and anniversary experiences. If either of you subscribes, it covers both of you.',
+    a: 'An optional subscription that gives you more storage, advanced recaps and reminders, custom themes and anniversary experiences. If either of you subscribes, it covers both of you.',
   },
   {
     q: 'Can I delete my account?',
@@ -204,7 +193,6 @@ export const featureGroups = [
       ['Daily question', 'Answer on your own, then see each other’s answers together.'],
       ['Mood check-ins', 'Share how you are feeling, or keep it to yourself. Notes stay private unless you share them.'],
       ['Streaks, if you want them', 'Off until you both say yes. You choose what counts, whether it takes both of you, and how many quiet days are fine.'],
-      ['The assistant', 'Help with words, ideas and reflection. It only sees what you show it.'],
     ],
   },
   {

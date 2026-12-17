@@ -5,7 +5,7 @@ export type MyPlan = {
   plan: PlanName; plus_until: string | null; covered_by: 'you' | 'partner' | null;
   memory_used_bytes: number; memory_limit_bytes: number; albums_used: number; albums_max: number; recap_days_max: number;
 };
-export type PlanLimits = { plan: PlanName; memory_storage_mb: number; albums_max: number; recap_days_max: number; ai_messages_per_day: number };
+export type PlanLimits = { plan: PlanName; memory_storage_mb: number; albums_max: number; recap_days_max: number };
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 export const dateWords = (iso: string): string => { const d = new Date(iso); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };

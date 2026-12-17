@@ -76,3 +76,5 @@ Ship 1.0 when Phases 1–5 are stable plus subscriptions and in-app ringing; hol
 | Network | Offline, 2G/3G throttled, flaky Wi-Fi ↔ mobile switching |
 | Accessibility | Screen reader, 200% font scale, reduced motion, high contrast |
 | Locale | English UK; time-zone extremes for long-distance (UTC+13 ↔ UTC−11) |
+
+Removed December 2026: AI assistant (cost); schema leftovers noted (the `ai` consent kind and `plan_limits.ai_messages_per_day`, both unused, see `docs/database/schema.md`).
