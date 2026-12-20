@@ -11,9 +11,15 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useLetter, useLetterActions, useMarks } from '@/features/letters/hooks';
 import { SendSheet } from '@/features/letters/SendSheet';
+import { removeAllPhotos } from '@/features/photos/api';
+import { PhotoStrip } from '@/features/photos/Strip';
+import { showsLetterPhotos } from '@/features/photos/state';
 import { Arriving, Sealed } from '@/features/letters/Unsealing';
 import { arrival, isArchived, isOpened, kindOf, occasionLabel, whenLabel } from '@/features/letters/state';
 import { useSession } from '@/features/session/SessionProvider';
+import { ReportLink } from '@/features/reports/ReportLink';
+import { ReportSheet } from '@/features/reports/ReportSheet';
+import { letterTarget } from '@/features/reports/state';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 import { useWashes } from '@/features/letters/washes';
@@ -34,6 +40,7 @@ export default function LetterScreen() {
   const [sheetError, setSheetError] = useState<string | null>(null);
   const [local, setLocal] = useState(false);
   const [playing, setPlaying] = useState(false);
+  const [reporting, setReporting] = useState(false);
 
   const l = letter.data ?? null;
   const now = new Date();
@@ -64,7 +71,7 @@ export default function LetterScreen() {
   ]);
   const confirmDelete = () => Alert.alert('Delete this letter?', 'It is removed for good. This cannot be undone.', [
     { text: 'Keep it', style: 'cancel' },
-    { text: 'Delete', style: 'destructive', onPress: () => { if (l) void run(() => actions.remove.mutateAsync(l.id), back); } },
+    { text: 'Delete', style: 'destructive', onPress: () => { if (l) void run(async () => { await removeAllPhotos('letter', l.id); await actions.remove.mutateAsync(l.id); }, back); } },
   ]);
   const reseal = async (at: Date | null) => {
     if (!l) return;
@@ -120,10 +127,13 @@ export default function LetterScreen() {
             <Text variant="small" tone="textSecondary">{arrival(l, now)}</Text>
             {mine && kind === 'scheduled' ? <Notice kind="info">{`Sealed. ${partner} cannot see it, and will not know it is coming, until ${whenLabel(new Date(l.deliver_at as string))}.`}</Notice> : null}
             <Text variant="letter" selectable>{l.body}</Text>
+            {mySpace && showsLetterPhotos(mine, kind) ? <PhotoStrip kind="letter" parentId={l.id} relationshipId={mySpace.id} canAdd={false} locked /> : null}
             {kind === 'delivered' ? <Text variant="small" tone="textSecondary">{mine ? 'It has arrived, so it stays with both of you.' : `${partner} wrote this for you.`}</Text> : null}
+            {!mine && kind === 'delivered' && mySpace ? <ReportLink label="Report this letter" onPress={() => setReporting(true)} /> : null}
           </View>
         </Arriving>
       </Screen>
+      <ReportSheet target={reporting && !mine && kind === 'delivered' && mySpace ? letterTarget(l, mySpace.id, partner) : null} partner={partner} onClose={() => setReporting(false)} />
       <SendSheet visible={sheet} partner={partner} startedOn={mySpace?.startedOn ?? null} busy={actions.seal.isPending} error={sheetError} onClose={() => setSheet(false)} onSend={(at) => { void reseal(at); }} />
     </>
   );

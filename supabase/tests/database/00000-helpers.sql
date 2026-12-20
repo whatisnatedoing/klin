@@ -30,6 +30,14 @@ begin
   perform set_config('request.jwt.claim.role', 'authenticated', true);
   execute 'set local role authenticated';
 end $$;
+-- Act as a signed-in person whose token carries an authenticator assurance level ('aal1' = password only, 'aal2' = second factor done).
+create or replace function tests.as_aal(p_id uuid, p_aal text) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', p_id, 'role', 'authenticated', 'aal', p_aal)::text, true);
+  perform set_config('request.jwt.claim.sub', p_id::text, true);
+  perform set_config('request.jwt.claim.role', 'authenticated', true);
+  execute 'set local role authenticated';
+end $$;
 create or replace function tests.as_anon() returns void language plpgsql as $$
 begin
   perform set_config('request.jwt.claims', '', true);

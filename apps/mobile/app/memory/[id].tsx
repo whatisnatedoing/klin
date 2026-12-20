@@ -22,6 +22,9 @@ import { canDelete, favouriteState, headline, sortedMedia, whenAndWhere } from '
 import { VideoPage } from '@/features/memories/VideoPage';
 import { longDate } from '@/features/home/together';
 import { useSession } from '@/features/session/SessionProvider';
+import { ReportLink } from '@/features/reports/ReportLink';
+import { ReportSheet } from '@/features/reports/ReportSheet';
+import { memoryTarget } from '@/features/reports/state';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 
@@ -52,10 +55,10 @@ export default function MemoryDetail() {
     </View>,
   );
   const mineIt = q.data.row.author_id === session.user.id;
-  return shell(<Detail memory={q.data.row} urls={q.data.urls} meId={session.user.id} authorName={mineIt ? 'You' : (mySpace.partnerNickname || mySpace.partnerName || 'Your partner')} authorInitialOf={mineIt ? null : mySpace.partnerName} />, false);
+  return shell(<Detail memory={q.data.row} urls={q.data.urls} meId={session.user.id} authorName={mineIt ? 'You' : (mySpace.partnerNickname || mySpace.partnerName || 'Your partner')} authorInitialOf={mineIt ? null : mySpace.partnerName} partner={mySpace.partnerNickname || mySpace.partnerName || 'Your partner'} />, false);
 }
 
-function Detail({ memory: m, urls, meId, authorName, authorInitialOf }: { memory: MemoryRow; urls: Record<string, string>; meId: string; authorName: string; authorInitialOf: string | null }) {
+function Detail({ memory: m, urls, meId, authorName, authorInitialOf, partner }: { memory: MemoryRow; urls: Record<string, string>; meId: string; authorName: string; authorInitialOf: string | null; partner: string }) {
   const router = useRouter();
   const qc = useQueryClient();
   const { c, radius, space } = useTheme();
@@ -65,6 +68,7 @@ function Detail({ memory: m, urls, meId, authorName, authorInitialOf }: { memory
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
 
   const media = sortedMedia(m);
   const fav = favouriteState(m, meId);
@@ -190,6 +194,8 @@ function Detail({ memory: m, urls, meId, authorName, authorInitialOf }: { memory
           {!canDelete(m, meId) ? <Text variant="small" tone="textTertiary">Only the person who kept a memory can delete it. You can both edit the words.</Text> : null}
         </View> : null}
       </View>
+      {m.author_id && m.author_id !== meId ? <View style={{ paddingHorizontal: gutter, paddingTop: space[2] }}><ReportLink label="Report this memory" onPress={() => setReporting(true)} /></View> : null}
+      <ReportSheet target={reporting && m.author_id ? memoryTarget({ id: m.id, title: m.title, caption: m.caption, place_name: m.place_name, media: media.map((x) => ({ storage_path: x.storage_path, kind: x.kind })) }, m.relationship_id, m.author_id, partner) : null} partner={partner} onClose={() => setReporting(false)} />
     </ScrollView>
   );
 }

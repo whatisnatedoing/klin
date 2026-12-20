@@ -29,6 +29,8 @@ import { useChat } from '@/features/chat/useChat';
 import { useSession } from '@/features/session/SessionProvider';
 import { useStreak } from '@/features/streaks/hooks';
 import { chatChip } from '@/features/streaks/state';
+import { ReportSheet } from '@/features/reports/ReportSheet';
+import { canReportMessage, messageTarget, type ReportTarget } from '@/features/reports/state';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 
@@ -56,6 +58,9 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
   const [mode, setMode] = useState<ComposerMode>(null);
   const [sheetFor, setSheetFor] = useState<Msg | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  // A moment's wait so the sheet or viewer that sent us here has finished closing; two modals changing at once can fail on iPhone.
+  const reportMessage = (m: Msg) => { const t = messageTarget(chat.messages[m.id] ?? m, relationshipId, nameOf(m)); setTimeout(() => setReporting(t), 400); };
 
   const nameOf = (m: Msg | undefined) => (!m ? partner : m.sender_id === meId ? 'You' : partner);
 
@@ -115,6 +120,7 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
         ]),
       });
     }
+    if (canReportMessage(m, meId)) list.push({ label: 'Report', danger: true, onPress: () => reportMessage(m) });
     list.push({ label: 'Close', onPress: () => {} });
     return list;
   };
@@ -221,7 +227,9 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
           ? <Composer mode={mode} onCancelMode={() => setMode(null)} onSubmit={onSubmit} onTyping={chat.notifyTyping} onAttach={attach} onVoice={(r) => { chat.sendVoice(r, mode?.kind === 'reply' ? mode.message.id : null); setMode(null); }} onProblem={setActionError} />
           : <View style={{ padding: space[5] }}><Text variant="small" tone="textSecondary">This space has ended, so the chat can be read but not added to.</Text></View>}
       <VoiceHost />
-      <MediaViewer message={viewing ? chat.messages[viewing.id] ?? viewing : null} who={viewing ? nameOf(viewing) : ''} onClose={() => setViewing(null)} />
+      <MediaViewer message={viewing ? chat.messages[viewing.id] ?? viewing : null} who={viewing ? nameOf(viewing) : ''} onClose={() => setViewing(null)}
+        onReport={viewing && canReportMessage(viewing, meId) ? () => { const m = viewing; setViewing(null); reportMessage(m); } : undefined} />
+      <ReportSheet target={reporting} partner={partner} onClose={() => setReporting(null)} />
       </KeyboardAvoidingView>
 
       <ActionSheet visible={!!sheetFor} onClose={() => setSheetFor(null)} mine={mineEmoji} onReact={(e) => sheetFor && void react(sheetFor, e)} actions={sheetFor ? actionsFor(sheetFor) : []} />

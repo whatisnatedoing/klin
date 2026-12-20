@@ -41,7 +41,7 @@ const staticVars = [
   ...Object.entries(tokens.space).map(([k, v]) => `  --space-${k}: ${v}px;`),
   ...Object.entries(tokens.radius).map(([k, v]) => `  --radius-${k}: ${v}px;`),
   `  --font-ui: "${tokens.font.ui}", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;`,
-  `  --font-editorial: "${tokens.font.editorial}", system-ui, sans-serif;`,
+  `  --font-editorial: "${tokens.font.editorial}", Georgia, "Times New Roman", serif;`,
   `  --shadow-sheet: ${tokens.elevation.sheet};`,
   `  --motion-instant: ${tokens.motion.duration.instant}ms;`,
   `  --motion-quick: ${tokens.motion.duration.quick}ms;`,
@@ -155,6 +155,7 @@ const webDir = join(root, '../../apps/web/styles');
 const targets = [
   { dir: outDir, label: 'src/generated', names: Object.keys(files) },
   { dir: webDir, label: '../../apps/web/styles', names: ['tokens.css', 'tailwind-preset.cjs'] },
+  { dir: join(root, '../../apps/admin/styles'), label: '../../apps/admin/styles', names: ['tokens.css', 'tailwind-preset.cjs'] },
 ];
 
 let stale = 0;

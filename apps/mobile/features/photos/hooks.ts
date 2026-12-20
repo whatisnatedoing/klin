@@ -26,3 +26,16 @@ export function usePhotoActions(kind: PhotoKind, parentId: string | undefined) {
     remove: async (row: PhotoRow) => { const r = await removePhoto(kind, row); await refresh(); return r; },
   };
 }
+
+/**
+ * For a write screen: sends the photos picked before the entry or letter existed, once it has an id. Stops at the first problem and says how many
+ * went in, so the caller keeps the rest waiting and offers a retry.
+ */
+export function useAttachWaiting(kind: PhotoKind) {
+  const qc = useQueryClient();
+  return async (a: { parentId: string; relationshipId: string; userId: string; taken: number[]; picked: PickedPhoto[] }) => {
+    const r = await addPhotos(kind, a);
+    await qc.invalidateQueries({ queryKey: ['photos', kind, a.parentId] });
+    return r;
+  };
+}

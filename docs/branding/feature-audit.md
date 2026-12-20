@@ -22,7 +22,7 @@ Written at the end of Phase 5 (7 December 2026). "Built" means the screens and t
 | Memory vault: videos | Built | Phase 5.9. Up to a minute and 50 MB each, three per memory (ten items in all); plays inside the memory |
 | Memory vault: albums | Built | Phase 5.11. A name and a set of memories; nothing is copied. Twenty a space, two hundred memories each. Not grouped by year automatically |
 | Recaps, monthly and on your anniversary | Built | Phase 5.12. Counts only, for this month, last month, the past year, or the year before your last anniversary. No written summary, no "highlights reel" |
-| Anniversary experiences | Built | Phase 6.3. A morning reminder on the together-since date (in each person's own time zone), a card on Home the week before, "On this day" memories from earlier years, and with Plus the year before in numbers. Only the together-since date is pushed; other milestones are not. Needs the `klin-anniversaries` job scheduled |
+| Anniversary reminder and "On this day" | Built | Phase 6.3. The site no longer lists "Anniversary experiences" as a Plus feature (removed December 2026): all of this works on Free, and Plus changes only the recap length. A morning reminder on the together-since date (in each person's own time zone), a card on Home the week before, "On this day" memories from earlier years, and with Plus the year before in numbers. Only the together-since date is pushed; other milestones are not. Needs the `klin-anniversaries` job scheduled |
 | Timeline | Built | Memories, milestones, finished bucket items, shared past events |
 | Our places | Built | |
 
@@ -41,9 +41,9 @@ Written at the end of Phase 5 (7 December 2026). "Built" means the screens and t
 | Site says | State | Notes |
 |---|---|---|
 | Love letters: write now, schedule, archive | Built | |
-| Letters: **photos** | Not built | |
+| Letters: photos | Built | December 2026. Up to four per letter, added by the author in the write screen (a new letter's photos go up right after its first save; a sealed letter can be edited until it arrives). The recipient sees them only once the letter has arrived and they have opened it; the author always sees them; none can be added or removed after arrival. Deleting a letter removes its files. If an upload fails the letter stays saved and the screen offers a retry rather than sending it without them. Migration `20261222000100_letter_photos.sql` (pgTAP `35-letter-photos.sql`). Not run on a device |
 | Personal diary: text | Built | |
-| Personal diary: photos | Built | Phase 5.9. Up to four per entry, added by the author after the entry is saved; visible to your partner only while the entry is shared |
+| Personal diary: photos | Built | Phase 5.9. Up to four per entry; visible to your partner only while the entry is shared. Since December 2026 they can also be picked on the write screen of a new entry and go up right after the first save; if an upload fails the entry is still saved, with a message and a retry. Not run on a device |
 | Shared diary, with replies | Built | |
 | Little surprises | Built | Phase 5.7 |
 
@@ -70,12 +70,18 @@ Written at the end of Phase 5 (7 December 2026). "Built" means the screens and t
 
 | Site says | State | Notes |
 |---|---|---|
-| Free vs Plus rows; Plus covers both of you | Built | Phase 6.2. Free is storage 1 GB, 5 albums, recaps up to about 2 months; Plus is 25 GB, 20 albums, recaps up to a year. Everything else works on Free. **The site's feature matrix must match these exact numbers.** Buying needs RevenueCat and store products, not set up yet |
-| Anniversary experiences (Plus) | Not built | Depends on the Plus design |
+| Free vs Plus rows; Plus covers both of you | Built | Phase 6.2. Free is storage 1 GB, 5 albums, recaps up to about 2 months; Plus is 25 GB, 20 albums, recaps up to a year. Everything else works on Free. **The site's feature matrix and Plus FAQ now show exactly these numbers and promise nothing else.** Buying needs RevenueCat and store products, not set up yet |
+| Anniversary experiences (Plus) | Removed from the site | Never a Plus feature. Plus is exactly 25 GB of memory storage (Free 1 GB), 20 albums (Free 5) and recaps up to a year (Free about two months); the matrix and the FAQ now say only that. The old rows for advanced reminders, premium activities, an extended diary and custom themes were removed for the same reason: none exists |
 
-## Also not built, not on the site
+## Safety
 
-In-app reporting of a photo or video, photos on letters, adding photos while first writing a diary entry (they are added from the saved entry), and the real screenshots for the site (every phone image on the site is a design preview; the build refuses to go live while any is).
+| Site says | State | Notes |
+|---|---|---|
+| Report something your partner sent or wrote (not yet on the site; see `docs/reporting-privacy-notes.md` for what the policy must say) | Built | December 2026. From a message, memory, shared diary entry, delivered letter, or a photo or video, with a reason and an optional note. The app shows exactly what will be sent (a text excerpt and up to four media references); your partner is never told. Migration `20261222000200_reports.sql` (pgTAP `36-reports.sql`); the moderator side is in the admin app and is not part of this audit. Not run on a device |
+
+## Not on the site yet
+
+The real screenshots for the site (every phone image on the site is a design preview; the build refuses to go live while any is).
 
 ## To decide
 
@@ -83,6 +89,6 @@ Each *Not built* row is either built before launch or taken off the site. Sugges
 
 - **Built in 5.9 (the small group):** chat search, photos on diary entries and bucket items, memory videos, read-only mode for ended spaces, an unread dot, little appreciations.
 - **Built in 6.2:** Plus and the paywall (limits, subscriptions, webhook, screen).
-- **Build with Phase 6:** anniversary experiences. (The assistant's screens were dropped in December 2026.)
+- **Phase 6:** the anniversary reminder was built; "anniversary experiences" as a Plus feature was dropped from the site. (The assistant's screens were dropped in December 2026.)
 - **Built in 5.10 and 5.11:** voice notes, albums.
 - **Built in 5.12:** recaps (counts, not a written story).

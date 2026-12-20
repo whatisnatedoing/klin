@@ -19,6 +19,9 @@ import { removeAllPhotos } from '@/features/photos/api';
 import { useCommentActions, useComments, useEntry, useEntryActions } from '@/features/diary/hooks';
 import { COMMENT_MAX, commentProblem, wordsLabel } from '@/features/diary/state';
 import { useSession } from '@/features/session/SessionProvider';
+import { ReportLink } from '@/features/reports/ReportLink';
+import { ReportSheet } from '@/features/reports/ReportSheet';
+import { diaryTarget } from '@/features/reports/state';
 import { dbMessage } from '@/lib/errors';
 import { useTheme } from '@/lib/theme';
 
@@ -38,6 +41,7 @@ export default function Entry() {
   const commentActions = useCommentActions(e?.id);
   const [draft, setDraft] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [reporting, setReporting] = useState(false);
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/diary'));
   const top = (
@@ -121,6 +125,8 @@ export default function Entry() {
 
       {mySpace ? <PhotoStrip kind="diary" parentId={e.id} relationshipId={mySpace.id} canAdd={mine} /> : null}
 
+      {!mine && shared && mySpace ? <ReportLink label="Report this entry" onPress={() => setReporting(true)} /> : null}
+
       {shared ? (
         <View style={{ gap: space[4] }}>
           <Display size={24}>Comments</Display>
@@ -151,6 +157,7 @@ export default function Entry() {
           <View style={{ alignItems: 'flex-start' }}><Button label="Send comment" kind="secondary" onPress={() => { void send(); }} busy={commentActions.add.isPending} disabled={draft.trim().length === 0} /></View>
         </View>
       ) : null}
+      <ReportSheet target={reporting && mySpace && !mine && shared ? diaryTarget(e, mySpace.id, partner) : null} partner={partner} onClose={() => setReporting(false)} />
     </Screen>
   );
 }

@@ -45,7 +45,7 @@ export const sections = {
   },
   letters: {
     title: 'Letters and shared journals.',
-    body: 'Write a letter now, or set it to arrive on your anniversary. Keep a private diary that is only yours, and a shared one for the things you want to remember together.',
+    body: 'Write a letter now, or set it to arrive on your anniversary, with up to four photos that arrive with it. Keep a private diary that is only yours, and a shared one for the things you want to remember together.',
     letter: {
       salutation: 'Sam,',
       paragraphs: [
@@ -93,12 +93,10 @@ export const sections = {
     body: 'Klin Plus is there if you want more room. Nothing is charged without your confirmation, and prices appear in the app before you pay, in your own currency.',
     rows: [
       ['Pairing and messages', 'Included', 'Included'],
-      ['Memories', 'A basic vault', 'More storage and advanced recaps'],
-      ['Calendar', 'Shared calendar', 'Advanced reminders'],
-      ['Daily questions', 'One a day', 'One a day, plus premium activities'],
-      ['Journaling', 'Basic journaling', 'Extended diary'],
-      ['Anniversaries', 'Milestones and countdowns', 'Anniversary experiences'],
-      ['Look and feel', 'Light and dark', 'Custom themes'],
+      ['Memory storage', '1 GB', '25 GB'],
+      ['Albums', '5', '20'],
+      ['Recaps', 'Up to about 2 months at a time', 'Up to a year at a time'],
+      ['Everything else', 'Included', 'Included'],
     ] as const,
   },
   download: {
@@ -116,7 +114,7 @@ export const faqs: Faq[] = [
   },
   {
     q: 'Is Klin free?',
-    a: 'Yes, to start. Free covers pairing, messaging, a basic memory vault, the shared calendar, daily questions and basic journaling. Klin Plus adds more room and some extras.',
+    a: 'Yes, to start. Everything in Klin works on Free: pairing, messaging, memories, the shared calendar, daily questions, letters and journals. Klin Plus adds more room: more memory storage, more albums and longer recaps.',
   },
   {
     q: 'How do I invite my partner?',
@@ -140,7 +138,7 @@ export const faqs: Faq[] = [
   },
   {
     q: 'What is Klin Plus?',
-    a: 'An optional subscription that gives you more storage, advanced recaps and reminders, custom themes and anniversary experiences. If either of you subscribes, it covers both of you.',
+    a: 'An optional subscription that gives you more room: 25 GB of memory storage instead of 1 GB, 20 albums instead of 5, and recaps that can look back up to a year instead of about two months. Everything else in Klin works on Free. If either of you subscribes, it covers both of you.',
   },
   {
     q: 'Can I delete my account?',
@@ -181,8 +179,8 @@ export const featureGroups = [
   {
     title: 'Write',
     items: [
-      ['Love letters', 'Write now, schedule for later, or surprise them. Drafts and an archive included.'],
-      ['Personal diary', 'Private by default. Text and photos.'],
+      ['Love letters', 'Write now, schedule for later, or surprise them, with up to four photos that arrive with the letter. Drafts and an archive included.'],
+      ['Personal diary', 'Private by default. Text and up to four photos, which you can add as you write.'],
       ['Shared diary', 'Entries you both can read, with room to reply.'],
       ['Little surprises', 'Notes and reminders that arrive when you choose.'],
     ],

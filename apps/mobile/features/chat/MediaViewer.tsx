@@ -16,7 +16,7 @@ function Clip({ url }: { url: string }) {
 }
 
 /** One photo or video, full screen on black. Opens from the chat and closes with the button or a swipe down. */
-export function MediaViewer({ message: m, who, onClose }: { message: Msg | null; who: string; onClose: () => void }) {
+export function MediaViewer({ message: m, who, onClose, onReport }: { message: Msg | null; who: string; onClose: () => void; onReport?: () => void }) {
   const file = m?.message_attachments?.[0];
   const url = useSignedUrl(m ? file?.storage_path ?? null : null);
   const [saving, setSaving] = useState(false);
@@ -40,6 +40,7 @@ export function MediaViewer({ message: m, who, onClose }: { message: Msg | null;
                 <Text variant="caption" style={{ color: '#B8B0B6' }}>{dayLabel(m.created_at)}, {timeLabel(m.created_at)}</Text>
               </View>
             ) : null}
+            {onReport ? <RoundButton label={m?.kind === 'video' ? 'Report this video' : 'Report this photo'} kind="paper" size={44} onPress={onReport}>{(col) => <Glyph name="flag" color={col} size={20} />}</RoundButton> : null}
             <RoundButton label={m?.kind === 'video' ? 'Save video to your phone' : 'Save photo to your phone'} kind="paper" size={44} onPress={() => void save()} disabled={!url || saving}>{(col) => saving ? <ActivityIndicator color={col} /> : <Glyph name="download" color={col} size={20} />}</RoundButton>
           </View>
           {result && m ? <Text variant="small" accessibilityLiveRegion="polite" style={{ color: result === 'saved' ? '#FFFFFF' : '#F4B8C5', paddingHorizontal: 16 }}>{saveText(result, m.kind as 'image' | 'video')}</Text> : null}

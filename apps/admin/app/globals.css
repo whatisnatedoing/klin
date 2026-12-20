@@ -1,0 +1,103 @@
+@import "../styles/tokens.css";
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --font-ui: var(--font-dm-sans), system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --ink: #17151C;
+  --ink-raised: #1E1B24;
+  --ink-line: #2B2832;
+  --cream: #F6EDE7;
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+  body {
+    background: var(--bg-canvas);
+    color: var(--text-primary);
+    font-family: var(--font-ui);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1, h2, h3 { font-family: var(--font-display), var(--font-ui); font-weight: 600; letter-spacing: -0.01em; }
+  ::selection { background: var(--rose-fill); color: var(--rose-on-fill); }
+  :focus-visible { outline: 2px solid var(--border-focus); outline-offset: 3px; border-radius: 2px; }
+  a { text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+}
+
+@layer components {
+  .t-caption { font-size: 0.8125rem; line-height: 1.4; font-weight: 500; letter-spacing: 0.01em; color: var(--text-secondary); }
+  .t-eyebrow { font-size: 0.75rem; line-height: 1.2; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-tertiary); }
+
+  /* Chamfered cells, as in the logo. The frame is the hairline; the body sits 1px inside it with a matching cut. */
+  .cell-frame { --c: 22px; background: var(--border-subtle); padding: 1px;
+    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+  .cell-body { background: var(--bg-raised); height: 100%;
+    clip-path: polygon(calc(var(--c) - 0.6px) 0, 100% 0, 100% calc(100% - var(--c) + 0.6px), calc(100% - var(--c) + 0.6px) 100%, 0 100%, 0 calc(var(--c) - 0.6px)); }
+  .cell-frame[data-tone="rose"] { background: var(--rose-fill); }
+  .cell-frame[data-tone="rose"] .cell-body { background: var(--rose-subtle); }
+  .cell-frame[data-tone="terracotta"] { background: var(--terracotta-fill); }
+  .cell-frame[data-tone="terracotta"] .cell-body { background: var(--terracotta-subtle); }
+  .cell-frame[data-tone="sage"] { background: var(--sage-fill); }
+  .cell-frame[data-tone="sage"] .cell-body { background: var(--sage-subtle); }
+  .cell-solid { --c: 22px; clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c)); }
+
+  /* The Ink band: deep ink with rose and terracotta glowing through, and nested cut-corner outlines as a quiet pattern. */
+  .ink-band {
+    position: relative; overflow: hidden; color: var(--cream);
+    background:
+      radial-gradient(60% 120% at 100% 100%, rgba(233,167,126,0.22) 0%, transparent 62%),
+      radial-gradient(55% 110% at 92% 0%, rgba(244,184,197,0.20) 0%, transparent 60%),
+      linear-gradient(135deg, #17151C 0%, #221F28 100%);
+  }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.25rem;
+    border-radius: 9999px; font-weight: 500; font-size: 0.9375rem; text-decoration: none; cursor: pointer; border: 1px solid transparent;
+    transition: background-color var(--motion-quick) var(--ease-standard), color var(--motion-quick) var(--ease-standard);
+  }
+  .btn-primary { background: var(--action-primary-bg); color: var(--action-primary-text); border-color: var(--action-primary-bg); }
+  .btn-primary:hover { background: var(--action-primary-pressed); }
+  .btn-secondary { background: transparent; color: var(--text-primary); border-color: var(--border-strong); }
+  .btn-secondary:hover { background: var(--action-secondary-pressed); }
+  .btn-rose { background: var(--rose-fill); color: var(--rose-on-fill); border-color: var(--rose-fill); }
+  .btn-rose:hover { background: #F0A6B6; }
+  .btn-danger { background: transparent; color: var(--status-error-text); border-color: var(--status-error-text); }
+  .btn-danger:hover { background: var(--status-error-bg); }
+  .btn[disabled] { background: var(--action-disabled-bg); color: var(--action-disabled-text); border-color: transparent; cursor: not-allowed; }
+  .btn-sm { min-height: 2.25rem; padding: 0 1rem; font-size: 0.875rem; }
+
+  .field {
+    width: 100%; min-height: 2.875rem; padding: 0.5rem 1rem; background: var(--bg-raised);
+    border: 1px solid var(--border-strong); border-radius: 0.75rem; color: var(--text-primary); font: inherit;
+  }
+  textarea.field { min-height: 7rem; resize: vertical; line-height: 1.5; }
+  .field::placeholder { color: var(--text-tertiary); }
+  .label { display: block; margin-bottom: 0.375rem; font-size: 0.875rem; font-weight: 500; color: var(--text-primary); }
+
+  .check { display: flex; align-items: flex-start; gap: 0.625rem; font-size: 0.9375rem; cursor: pointer; }
+  .check input { margin-top: 0.2rem; width: 1.125rem; height: 1.125rem; flex: none; accent-color: var(--action-primary-bg); }
+  .field-error { margin-top: 0.375rem; font-size: 0.8125rem; font-weight: 500; color: var(--status-error-text); }
+  .field[aria-invalid="true"] { border-color: var(--status-error-text); }
+  .chip { display: inline-flex; align-items: center; gap: 0.375rem; padding: 0.125rem 0.625rem; border-radius: 9999px; font-size: 0.8125rem; font-weight: 500; line-height: 1.4; }
+
+  .callout { border-radius: 0.75rem; padding: 0.75rem 1rem; font-size: 0.9375rem; }
+  .callout-error { background: var(--status-error-bg); color: var(--status-error-text); }
+  .callout-ok { background: var(--status-success-bg); color: var(--status-success-text); }
+  .callout-note { background: var(--bg-sunken); color: var(--text-secondary); }
+
+  .nav-link { position: relative; display: flex; align-items: center; gap: 0.75rem; padding: 0.625rem 0.875rem; color: #BDB4B8; text-decoration: none; font-weight: 500; font-size: 0.9375rem;
+    transition: color var(--motion-quick) var(--ease-standard), background-color var(--motion-quick) var(--ease-standard); }
+  .nav-link:hover { color: var(--cream); background: rgba(246,237,231,0.05); }
+  .nav-link[aria-current="page"] { color: var(--cream); background: var(--ink-raised);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+  .nav-dot { width: 0.5rem; height: 0.5rem; flex: none; background: #4A4550; clip-path: polygon(30% 0, 100% 0, 100% 70%, 70% 100%, 0 100%, 0 30%); }
+  .nav-link[aria-current="page"] .nav-dot { background: var(--rose-fill); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

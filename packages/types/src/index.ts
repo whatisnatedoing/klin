@@ -8,7 +8,8 @@ export type ErrorCode =
   | 'invalid_consent' | 'consent_required'
   | 'already_in_space' | 'not_in_space' | 'space_full' | 'space_ended' | 'invalid_status_change'
   | 'not_deleting' | 'try_again' | 'edit_window_closed' | 'message_deleted' | 'invalid_reply' | 'invalid_read_pointer'
-  | 'invalid_date' | 'too_many_photos' | 'empty_memory' | 'mood_locked' | 'letter_delivered' | 'letter_not_found' | 'limit_reached' | 'not_found' | 'bad_media' | 'bad_appreciation' | 'too_many_videos' | 'call_in_progress' | 'bad_call' | 'storage_full' | 'albums_full' | 'plus_required' | 'invalid_location' | 'invalid_request' | 'invalid_link' | 'invalid_title' | 'already_added';
+  | 'invalid_date' | 'too_many_photos' | 'empty_memory' | 'mood_locked' | 'letter_delivered' | 'letter_not_found' | 'limit_reached' | 'not_found' | 'bad_media' | 'bad_appreciation' | 'too_many_videos' | 'call_in_progress' | 'bad_call' | 'storage_full' | 'albums_full' | 'plus_required' | 'invalid_location' | 'invalid_request' | 'invalid_link' | 'invalid_title' | 'already_added' | 'invalid_reason' | 'invalid_note' | 'invalid_evidence' | 'rate_limited'
+  | 'mfa_required' | 'not_authorized' | 'invalid_status' | 'invalid_cursor' | 'note_required' | 'already_closed' | 'cannot_disable_self' | 'reason_required' | 'invalid_filter' | 'invalid_kind' | 'invalid_input' | 'invalid_role' | 'last_super_admin';
 
 /** Decision D3: how long a space stays readable after it ends. Must match private.read_only_window() in the database. */
 export const READ_ONLY_DAYS = 30;
@@ -57,7 +58,8 @@ const KNOWN: readonly ErrorCode[] = [
   'invalid_birthday', 'invalid_timezone', 'under_age', 'birthday_locked', 'already_onboarded', 'not_onboarded',
   'invalid_consent', 'consent_required', 'already_in_space', 'not_in_space', 'space_full', 'space_ended',
   'invalid_status_change', 'not_deleting', 'try_again', 'edit_window_closed', 'message_deleted', 'invalid_reply', 'invalid_read_pointer',
-  'invalid_date', 'too_many_photos', 'empty_memory', 'mood_locked', 'letter_delivered', 'letter_not_found', 'limit_reached', 'not_found', 'bad_media', 'bad_appreciation', 'too_many_videos', 'call_in_progress', 'bad_call', 'storage_full', 'albums_full', 'plus_required', 'invalid_location', 'invalid_request', 'invalid_link', 'invalid_title', 'already_added',
+  'invalid_date', 'too_many_photos', 'empty_memory', 'mood_locked', 'letter_delivered', 'letter_not_found', 'limit_reached', 'not_found', 'bad_media', 'bad_appreciation', 'too_many_videos', 'call_in_progress', 'bad_call', 'storage_full', 'albums_full', 'plus_required', 'invalid_location', 'invalid_request', 'invalid_link', 'invalid_title', 'already_added', 'invalid_reason', 'invalid_note', 'invalid_evidence', 'rate_limited',
+  'mfa_required', 'not_authorized', 'invalid_status', 'invalid_cursor', 'note_required', 'already_closed', 'cannot_disable_self', 'reason_required', 'invalid_filter', 'invalid_kind', 'invalid_input', 'invalid_role', 'last_super_admin',
 ];
 
 // Chat -----------------------------------------------------------------------------------------------------------------
@@ -109,3 +111,81 @@ export const EVENT_TITLE_MAX = 120;
 export const EVENT_NOTES_MAX = 2000;
 export const EVENT_PLACE_MAX = 120;
 export const EVENT_MAX_SPAN_DAYS = 90;
+
+// Admin --------------------------------------------------------------------------------------------------------------
+// The admin app calls these as the signed-in admin (aal2 token), never with the server key. Every one raises `not_authorized` for anyone whose role is not
+// allowed (a non-admin gets the same answer) and `mfa_required` for a token without a second factor. None returns private content. See
+// supabase/migrations/20261223000100_admin.sql and docs/database/schema.md.
+export type AdminRole = 'super_admin' | 'support' | 'moderator' | 'content_editor' | 'finance_readonly';
+export const ADMIN_ROLES: readonly AdminRole[] = ['super_admin', 'support', 'moderator', 'content_editor', 'finance_readonly'];
+/** Pages hold 1 to 100 rows (50 by default). next_cursor is null on the last page; pass it back as the cursor for the next. */
+export const ADMIN_PAGE_MAX = 100;
+export type AdminPage<T, C = string> = { items: T[]; next_cursor: C | null };
+
+export type AdminMe = { user_id: string; role: AdminRole };
+export type AdminOverview = {
+  users_total: number; signups_7d: number; signups_30d: number; active_spaces: number; open_reports: number; reports_in_review: number;
+  pending_deletions: number; failed_push: number; plus_subscriptions: number; disabled_users: number; waitlist: number; generated_at: string;
+};
+
+export type ReportStatus = 'open' | 'in_review' | 'resolved' | 'dismissed';
+export type ReportTargetKind = 'message' | 'memory' | 'diary_entry' | 'letter' | 'photo' | 'video' | 'other';
+export type ReportReason = 'threats_or_abuse' | 'harassment' | 'unwanted_sexual_content' | 'private_image_shared' | 'hate' | 'self_harm' | 'spam_or_scam' | 'other';
+/** A reference to a file the reporter chose to send. The admin app signs it server-side, only after admin_log_evidence_access. */
+export type ReportMediaRef = { bucket: string; path: string; kind: 'image' | 'video' };
+export type ReportEvidence = { v: 1; text?: string; media?: ReportMediaRef[] };
+export type AdminReportListItem = {
+  id: string; target_kind: ReportTargetKind; reason: ReportReason; status: ReportStatus; created_at: string; resolved_at: string | null; has_media: boolean;
+};
+export type AdminReport = {
+  id: string; target_kind: ReportTargetKind; target_id: string | null; reason: ReportReason; note: string | null; evidence: ReportEvidence; status: ReportStatus;
+  resolution_note: string | null; resolved_by: string | null; resolved_at: string | null; reporter_id: string | null; reported_user_id: string | null; created_at: string;
+};
+export type AdminEvidenceAccess = { ok: true; media: ReportMediaRef[] };
+export type AdminResolveReportResult = { ok: true; id: string; status: Exclude<ReportStatus, 'open'> };
+export const REPORT_RESOLUTION_NOTE_MAX = 1000;
+
+export type SubscriptionStatus = 'trial' | 'active' | 'grace' | 'billing_retry' | 'cancelled' | 'expired' | 'refunded';
+export type AdminEntitlementFilter = 'live' | 'ended' | SubscriptionStatus;
+export type AdminPlan = { plan: 'plus' | 'free'; source: 'own' | 'partner' | 'none'; status: SubscriptionStatus | null; current_period_end: string | null };
+export type AdminEntitlementItem = {
+  id: string; user_id: string; entitlement: 'plus'; product_id: string; store: 'app_store' | 'play_store' | 'promotional' | 'other'; status: SubscriptionStatus;
+  current_period_end: string; cancelled_at: string | null; environment: 'production' | 'sandbox'; last_event_type: string; last_event_at: string; updated_at: string; live: boolean;
+};
+export type AdminEntitlement = {
+  user_id: string; effective: AdminPlan;
+  subscription: (Omit<AdminEntitlementItem, 'user_id'> & { created_at: string }) | null;
+};
+
+/** Account facts only: no name, no partner, nothing a person wrote. */
+export type AdminUser = {
+  id: string; email: string | null; email_confirmed: boolean; created_at: string; last_sign_in_at: string | null; onboarded: boolean;
+  deletion_requested_at: string | null; deletion_scheduled_for: string | null; space_status: 'none' | 'left' | 'pending' | 'active' | 'ended';
+  space_members: number; space_created_at: string | null; plan: AdminPlan; device_count: number; device_platforms: string[]; last_device_seen_at: string | null;
+  disabled: boolean; is_admin: boolean;
+};
+export type AdminSetUserDisabledResult = { ok: true; id: string; disabled: boolean };
+export const DISABLE_REASON_MAX = 500;
+
+export type AdminWaitlistItem = { id: string; email: string; source: string; created_at: string };
+export type AdminWaitlistPage = AdminPage<AdminWaitlistItem> & { total: number };
+
+export type AdminContentKind = 'daily_question' | 'date_idea';
+export type AdminDailyQuestion = { id: string; kind: string; body: string; category: string; tier: string; locale: string; active: boolean; created_at: string };
+export type AdminDateIdea = {
+  id: string; title: string; description: string; category: string; tier: string; long_distance_friendly: boolean; active: boolean; created_at: string;
+};
+export type AdminContentWrite = { ok: true; id: string };
+export type AdminSetActiveResult = { ok: true; id: string; active: boolean };
+
+export type AdminListedAdmin = { user_id: string; email: string | null; role: AdminRole; disabled_at: string | null; created_by: string | null; created_at: string };
+export type AdminGrantRoleResult = { ok: true; user_id: string; role: AdminRole };
+export type AdminRevokeRoleResult = { ok: true; user_id: string };
+
+export type AuditTargetKind = 'report' | 'user' | 'entitlement' | 'waitlist' | 'daily_question' | 'date_idea' | 'admin' | 'audit';
+export type AdminAuditEntry = {
+  id: number; actor_id: string; action: string; target_kind: AuditTargetKind; target_id: string | null;
+  before_meta: Record<string, unknown> | null; after_meta: Record<string, unknown> | null; ip: string | null; user_agent: string | null; created_at: string;
+};
+/** next_cursor is the id of the last row, as a string; pass it back as the (bigint) cursor. */
+export type AdminAuditPage = AdminPage<AdminAuditEntry>;

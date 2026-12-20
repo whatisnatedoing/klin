@@ -78,6 +78,9 @@ select cron.schedule('klin-anniversaries', '5 * * * *', 'select private.enqueue_
 
 -- Where we are: a position nobody has refreshed for 12 hours is deleted (it is already hidden from the partner the moment it is that old).
 select cron.schedule('klin-purge-locations', '*/10 * * * *', 'select private.purge_stale_locations()');
+
+-- Reports: those of a deleted reporter go after 90 days, closed ones a year after closing (docs/reporting-privacy-notes.md).
+select cron.schedule('klin-purge-reports', '30 3 * * *', 'select private.purge_old_reports()');
 ```
 
 What the sender does on each run, in order: queue reminders that are due (one per person, a fixed key per event, occurrence and lead time, so running twice never sends twice), take the next waiting notifications, send them to Expo in batches of 100, then ask Expo for receipts of notifications sent more than 15 minutes ago. A row that Expo cannot take is tried again on the next run, up to five times. A person with no working device left has their row closed, not retried.

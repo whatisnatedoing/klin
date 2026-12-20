@@ -46,6 +46,10 @@ const DB: Partial<Record<ErrorCode, string>> = {
   invalid_link: 'That link cannot be kept. Klin takes Spotify, Apple Music and YouTube Music playlist links. Copy it again from the app.',
   invalid_title: 'The name can be up to 60 characters, on one line.',
   already_added: 'That one is already on your list.',
+  invalid_reason: 'Choose one of the reasons to continue.',
+  invalid_note: 'The note can be up to 500 characters.',
+  invalid_evidence: 'That could not be attached to a report. Close this and try again from the item itself.',
+  rate_limited: 'You have sent several reports today. Please try again tomorrow.',
   bad_media: 'That photo or video could not be sent. Photos and videos can be up to 50 MB, and videos up to a minute.',
 };
 

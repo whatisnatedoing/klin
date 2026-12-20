@@ -10,6 +10,11 @@ import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { useLetter, useLetterActions, useSaveLetter } from '@/features/letters/hooks';
 import { SendSheet } from '@/features/letters/SendSheet';
+import type { PickedPhoto } from '@/features/photos/api';
+import { useAttachWaiting, usePhotos } from '@/features/photos/hooks';
+import { PendingPhotos } from '@/features/photos/Pending';
+import { PhotoStrip } from '@/features/photos/Strip';
+import { stillWaiting, uploadNotice } from '@/features/photos/state';
 import { BODY_MAX, OCCASIONS, SUBJECT_MAX, kindOf, letterProblem, type Occasion } from '@/features/letters/state';
 import { useSession } from '@/features/session/SessionProvider';
 import { dbMessage } from '@/lib/errors';
@@ -26,6 +31,7 @@ export default function WriteLetter() {
   const existing = useLetter(editingId ?? undefined);
   const save = useSaveLetter();
   const actions = useLetterActions(meId);
+  const attach = useAttachWaiting('letter');
 
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
@@ -36,6 +42,11 @@ export default function WriteLetter() {
   const loaded = useRef(false);
   const start = useRef({ subject: '', body: '', occasion: null as Occasion | null });
   const savedId = useRef<string | null>(editingId);
+  const [letterId, setLetterId] = useState<string | null>(editingId);   // the same id, for the screen to show its photos once it exists
+  const [waiting, setWaiting] = useState<PickedPhoto[]>([]);
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const savedPhotos = usePhotos('letter', letterId ?? undefined);
 
   useEffect(() => {
     const l = existing.data;
@@ -48,10 +59,10 @@ export default function WriteLetter() {
   const dirty = subject !== start.current.subject || body !== start.current.body || occasion !== start.current.occasion;
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/letters'));
   const back = () => {
-    if (!dirty || (body.trim().length === 0 && subject.trim().length === 0)) return leave();
+    if ((!dirty && waiting.length === 0) || (body.trim().length === 0 && subject.trim().length === 0)) return leave();
     Alert.alert('Leave without saving?', 'You can keep it as a draft instead. If you leave now, what you wrote here is lost.', [
       { text: 'Keep writing', style: 'cancel' },
-      { text: 'Save as a draft', onPress: () => { void persist().then((id) => { if (id) leave(); }); } },
+      { text: 'Save as a draft', onPress: () => { void draft(); } },
       { text: 'Leave', style: 'destructive', onPress: leave },
     ]);
   };
@@ -65,13 +76,35 @@ export default function WriteLetter() {
     try {
       const id = await save.mutateAsync({ id: savedId.current, relationshipId: mySpace.id, userId: meId, recipientId: mySpace.partnerId, subject, body, occasion });
       savedId.current = id;
+      setLetterId(id);
       start.current = { subject, body, occasion };
       return id;
     } catch (e) { setError(dbMessage(e as never)); return null; }
   };
 
-  const draft = async () => { const id = await persist(); if (id) leave(); };
-  const openSheet = async () => { const id = await persist(); if (id) { setSheetError(null); setSheet(true); } };
+  /** Sends the photos still waiting to the saved letter. True when none are left; otherwise says how many did not go in. */
+  const sendPhotos = async (id: string, list: PickedPhoto[]): Promise<boolean> => {
+    if (!mySpace || !meId || list.length === 0) return true;
+    setUploading(true);
+    const total = list.length;
+    const r = await attach({ parentId: id, relationshipId: mySpace.id, userId: meId, taken: (savedPhotos.data?.rows ?? []).map((x) => x.position), picked: list });
+    setUploading(false);
+    const rest = stillWaiting(list, r.added);
+    setWaiting(rest);
+    setPhotoNotice(uploadNotice('letter', total, r.added));
+    return rest.length === 0;
+  };
+  /** The words first, then the photos. The letter stays saved if a photo fails; the person stays here to try again rather than send it without them. */
+  const persistAll = async (): Promise<string | null> => {
+    setPhotoNotice(null);
+    const id = await persist();
+    if (!id) return null;
+    return (await sendPhotos(id, waiting)) ? id : null;
+  };
+  const retryPhotos = async () => { const id = savedId.current; if (id) { setPhotoNotice(null); await sendPhotos(id, waiting); } };
+
+  const draft = async () => { const id = await persistAll(); if (id) leave(); };
+  const openSheet = async () => { const id = await persistAll(); if (id) { setSheetError(null); setSheet(true); } };
   const send = async (at: Date | null) => {
     const id = savedId.current;
     if (!id) return;
@@ -103,12 +136,12 @@ export default function WriteLetter() {
         <View style={{ gap: space[3] }}>
           {sealed ? (
             <>
-              <Button label="Save the change" arrow onPress={() => { void persist().then((id) => { if (id) leave(); }); }} busy={save.isPending} disabled={body.trim().length === 0} />
+              <Button label="Save the change" arrow onPress={() => { void draft(); }} busy={save.isPending || uploading} disabled={body.trim().length === 0} />
               <Button label="Change the day" kind="secondary" onPress={() => { void openSheet(); }} disabled={body.trim().length === 0} />
             </>
           ) : (
             <>
-              <Button label="Seal and send" arrow onPress={() => { void openSheet(); }} busy={save.isPending} disabled={body.trim().length === 0} />
+              <Button label="Seal and send" arrow onPress={() => { void openSheet(); }} busy={save.isPending || uploading} disabled={body.trim().length === 0} />
               <Button label="Save as a draft" kind="secondary" onPress={() => { void draft(); }} disabled={body.trim().length === 0} />
             </>
           )}
@@ -128,6 +161,13 @@ export default function WriteLetter() {
               style={{ ...textStyle('letter'), color: c.textPrimary, minHeight: 210, padding: 0 }} />
           </Cell>
           <Text variant="caption" tone={body.trim().length > BODY_MAX ? 'statusErrorText' : 'textTertiary'} style={{ textAlign: 'right' }}>{body.trim() ? `${body.trim().split(/\s+/).length} words` : ''}</Text>
+        </View>
+
+        <View style={{ gap: space[3] }}>
+          <Text style={{ fontFamily: 'DMSans_500Medium' }}>Photos <Text variant="small" tone="textSecondary">Optional, up to four</Text></Text>
+          <Text variant="small" tone="textSecondary">{`${partner} sees them only when the letter arrives.`}</Text>
+          {letterId && mySpace ? <PhotoStrip kind="letter" parentId={letterId} relationshipId={mySpace.id} canAdd={waiting.length === 0 && !photoNotice} /> : null}
+          {!letterId || waiting.length > 0 ? <PendingPhotos waiting={waiting} saved={savedPhotos.data?.rows.length ?? 0} onChange={(next) => { setPhotoNotice(null); setWaiting(next); }} busy={uploading} notice={photoNotice} onRetry={() => { void retryPhotos(); }} /> : null}
         </View>
 
         <View style={{ gap: space[3] }}>

@@ -12,6 +12,8 @@ pgTAP tests for everything in `migrations/`. Each file builds the same small wor
 | `05-chat.sql` | isolation, spoofing, retries, edits, deletes, attachments, reactions, read state, ended spaces |
 | `06-storage-realtime.sql` | bucket settings, who can read and write each path, and who can join a space's live channel |
 | `07-account-lifecycle.sql` | deletion with re-authentication, the grace period, restoring, the purge lists, what a purge removes |
+| `36-reports.sql` | creating a report with its evidence, what the reporter and the reported person can see, retention |
+| `37-admin.sql` | the admin dashboard layer: every admin function against every role (allow/deny matrix), aal1 and non-admin and anonymous callers refused, audit rows in the same transaction and append-only even for the server key, last super_admin protection, reports as evidence only, no admin reach into private tables, account disabling |
 
 ## Run them
 
@@ -36,5 +38,6 @@ The shim is only as good as its fidelity. Anything involving storage or realtime
 
 - Use `tests.try_as(person, sql)` to run a statement as a person and get back `'ok'` or the error text. A refused statement never aborts the file.
 - Use `tests.count_as(person, sql)` to count what a person can see. RLS hides rows rather than erroring, so a count is how you test reads.
+- To act as an admin, use `tests.as_aal(person, 'aal2')` (a token that completed a second factor) or `'aal1'` (password only). `as_user` sets no `aal` claim, which the admin functions treat as not having done MFA. Admin accounts are rows in `admin_users`; insert them as the test owner.
 - Use `tests.sudo(sql)` only to set up a state a client could not reach (backdating a row). Never use it on the thing under test.
 - Keep `plan(n)` equal to the number of assertions. A bare `select tests.try_as(...)` is setup, not an assertion.
