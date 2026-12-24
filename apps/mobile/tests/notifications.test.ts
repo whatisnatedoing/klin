@@ -89,3 +89,41 @@ describe('reminder choices on an event', () => {
     expect([0, 1440, 2880, 10080].map((m) => remindLabel(m, true))).toEqual(['On the day, at 9:00', 'The day before, at 9:00', '2 days before, at 9:00', '1 week before, at 9:00']);
   });
 });
+
+import { QUIET_DEFAULT, quietLine, readQuiet, stepMinutes, timeLabel, withQuiet } from '../features/notifications/prefs';
+
+describe('quiet hours', () => {
+  it('are off until switched on, with 10pm to 7am as the starting times', () => {
+    expect(readQuiet({})).toEqual({ on: false, from: QUIET_DEFAULT.from, to: QUIET_DEFAULT.to });
+    expect(readQuiet(null)).toEqual({ on: false, from: 1320, to: 420 });
+    expect(readQuiet({ quiet: 'yes', quiet_from: 'x' })).toEqual({ on: false, from: 1320, to: 420 });
+  });
+  it('reads saved times and ignores ones the database would refuse', () => {
+    expect(readQuiet({ quiet: true, quiet_from: 600, quiet_to: 30 })).toEqual({ on: true, from: 600, to: 30 });
+    expect(readQuiet({ quiet: true, quiet_from: 1440, quiet_to: -1 })).toEqual({ on: true, from: 1320, to: 420 });
+    expect(readQuiet({ quiet_from: 1.5 }).from).toBe(1320);
+  });
+  it('saves the switch and both times together, and keeps the other switches', () => {
+    expect(withQuiet({ messages: false }, { on: true })).toEqual({ messages: false, quiet: true, quiet_from: 1320, quiet_to: 420 });
+    expect(withQuiet({ quiet: true, quiet_from: 1200, quiet_to: 400, shouting: 1 }, { to: 450 })).toEqual({ quiet: true, quiet_from: 1200, quiet_to: 450 });
+  });
+  it('keeps the quiet hours when another switch changes', () => {
+    expect(withPref({ quiet: true, quiet_from: 1200, quiet_to: 400 }, 'preview', true)).toEqual({ quiet: true, quiet_from: 1200, quiet_to: 400, preview: true });
+  });
+  it('moves in half hours and wraps round the clock', () => {
+    expect(stepMinutes(1320, 1)).toBe(1350);
+    expect(stepMinutes(1410, 1)).toBe(0);
+    expect(stepMinutes(0, -1)).toBe(1410);
+  });
+  it('shows times the way people say them', () => {
+    expect(timeLabel(0)).toBe('12:00 am');
+    expect(timeLabel(420)).toBe('7:00 am');
+    expect(timeLabel(720)).toBe('12:00 pm');
+    expect(timeLabel(1350)).toBe('10:30 pm');
+  });
+  it('says what it does', () => {
+    expect(quietLine({ on: false, from: 1320, to: 420 })).toMatch(/Keep notifications back/);
+    expect(quietLine({ on: true, from: 1320, to: 420 })).toBe('Held from 10:00 pm until 7:00 am. Calls still ring.');
+    expect(quietLine({ on: true, from: 600, to: 600 })).toMatch(/nothing is held/);
+  });
+});

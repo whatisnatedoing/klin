@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
+import { saveAvatar } from '@/features/profile/api';
 import { finishOnboarding } from '@/features/onboarding/api';
 import { StepBand } from '@/features/onboarding/StepBand';
 import { useDraft } from '@/features/onboarding/store';
@@ -18,7 +19,7 @@ import { errorCode } from '@klin/types';
 export default function Consent() {
   const router = useRouter();
   const { c, space, radius } = useTheme();
-  const { refresh } = useSession();
+  const { refresh, session } = useSession();
   const draft = useDraft();
   const [agreed, setAgreed] = useState(false);
   const [analytics, setAnalytics] = useState(false);
@@ -34,6 +35,8 @@ export default function Consent() {
       if (errorCode(err) === 'under_age') return router.replace('/age-gate');
       return setError(dbMessage(err));
     }
+    // The optional photo goes up now that age and consent are done. If it fails nothing is lost: it can be added from Profile.
+    if (draft.photoUri && session?.user.id) await saveAvatar(session.user.id, draft.photoUri, null);
     draft.reset();
     await refresh();                  // the app moves on by itself once the database says setup is done
     setBusy(false);

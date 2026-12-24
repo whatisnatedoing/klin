@@ -1,5 +1,4 @@
-import { useState } from 'react';
-import { Pressable, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,7 +6,6 @@ import { Cell } from '@/components/Cell';
 import { Display } from '@/components/Display';
 import Svg, { Path } from 'react-native-svg';
 import { Glyph } from '@/components/Glyph';
-import { Orb } from '@/components/Orb';
 import { Rings } from '@/components/Rings';
 import { Text } from '@/components/Text';
 import { Wordmark } from '@/components/Wordmark';
@@ -27,13 +25,9 @@ export default function Welcome() {
 function Body() {
   const router = useRouter();
   const { c } = useTheme();
-  const { width } = useWindowDimensions();
-  const [h, setH] = useState(0);
-  const onLayout = (e: LayoutChangeEvent) => setH(e.nativeEvent.layout.height);
   return (
-    <SafeAreaView onLayout={onLayout} style={{ flex: 1, backgroundColor: c.bgCanvas }} edges={['top', 'left', 'right', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: c.bgCanvas }} edges={['top', 'left', 'right', 'bottom']}>
       <StatusBar style="light" />
-      {h > 0 ? <Orb width={width} height={h} /> : null}
       <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 20, gap: 20 }}>
         <Wordmark width={104} color={CREAM} />
 

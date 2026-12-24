@@ -29,20 +29,28 @@ export async function signedAvatarUrl(path: string): Promise<string | null> {
 
 export type PickResult = { ok: true; path: string } | { ok: false; reason: 'cancelled' | 'failed' };
 
-/**
- * Pick a square photo, shrink it and re-encode it as a plain JPEG (which drops the location and camera details that
- * photos carry), upload it into the person's own folder, then point their profile at it and remove the old file.
- * The order matters: if anything fails before the profile changes, the person keeps their current photo.
- */
-export async function changeAvatar(userId: string, previousPath: string | null): Promise<PickResult> {
+export type Picked = { ok: true; uri: string } | { ok: false; reason: 'cancelled' | 'failed' };
+
+/** Pick a square photo and shrink it to a plain JPEG, which drops the location and camera details that photos carry. Nothing is uploaded yet. */
+export async function pickAvatar(): Promise<Picked> {
   try {
     const picked = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1, exif: false });
     if (picked.canceled || !picked.assets[0]) return { ok: false, reason: 'cancelled' };
-
     const ref = await ImageManipulator.manipulate(picked.assets[0].uri).resize({ width: AVATAR_SIZE, height: AVATAR_SIZE }).renderAsync();
     const out = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.85 });
+    return { ok: true, uri: out.uri };
+  } catch {
+    return { ok: false, reason: 'failed' };
+  }
+}
 
-    const bytes = await (await fetch(out.uri)).arrayBuffer();
+/**
+ * Upload a prepared photo into the person's own folder, then point their profile at it and remove the old file.
+ * The order matters: if anything fails before the profile changes, the person keeps their current photo.
+ */
+export async function saveAvatar(userId: string, uri: string, previousPath: string | null): Promise<PickResult> {
+  try {
+    const bytes = await (await fetch(uri)).arrayBuffer();
     const token = Array.from(globalThis.crypto.getRandomValues(new Uint8Array(12)), (b) => b.toString(16).padStart(2, '0')).join('');
     const path = avatarPath(userId, token);
     const up = await supabase.storage.from('avatars').upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
@@ -55,6 +63,13 @@ export async function changeAvatar(userId: string, previousPath: string | null):
   } catch {
     return { ok: false, reason: 'failed' };
   }
+}
+
+/** Pick, then save, in one go. This is what Profile uses. */
+export async function changeAvatar(userId: string, previousPath: string | null): Promise<PickResult> {
+  const picked = await pickAvatar();
+  if (!picked.ok) return picked;
+  return saveAvatar(userId, picked.uri, previousPath);
 }
 
 export async function removeAvatar(userId: string, previousPath: string) {

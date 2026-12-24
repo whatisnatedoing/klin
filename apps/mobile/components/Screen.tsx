@@ -26,7 +26,7 @@ export function Screen({ children, footer, scroll = true, tabbed, tone, band }: 
 
   const inset = useTabInset();
   const body = scroll ? (
-    <ScrollView contentContainerStyle={{ flexGrow: 1, padding: space[5], paddingBottom: tabbed ? inset : space[5], gap: space[5] }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
+    <ScrollView bounces={false} overScrollMode="never" contentContainerStyle={{ flexGrow: 1, padding: space[5], paddingBottom: tabbed ? inset : space[5], gap: space[5] }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets>
       {children}
     </ScrollView>
   ) : (

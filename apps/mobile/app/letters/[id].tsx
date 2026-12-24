@@ -117,7 +117,7 @@ export default function LetterScreen() {
         {top}
         <Arriving play={playing && !mine} onDone={() => setPlaying(false)}>
           <View style={{ gap: space[5] }}>
-            <Cell fill={wash.fill} washes={wash.washes} ring={false} cut={40} radius={28} padding={24}>
+            <Cell fill={wash.fill} rings ring={false} cut={40} radius={28} padding={24}>
               <View style={{ gap: space[5], minHeight: 170, justifyContent: 'space-between' }}>
                 <Text variant="small" tone="textOnGlow">{mine ? `To ${partner}` : `From ${partner}`}{occ ? ` · ${occ}` : ''}</Text>
                 <Display size={hero.length > 36 ? 32 : 44}>{hero}</Display>

@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 import { notifications } from '@/lib/push';
 import { currentStatus, registerThisDevice, turnOff, turnOn } from './device';
-import { PREF_KEYS, readPrefs, withPref, type PrefKey } from './prefs';
+import { PREF_KEYS, readPrefs, readQuiet, withPref, withQuiet, type PrefKey, type Quiet } from './prefs';
 import { showsWhileOpen, targetFor } from './route';
 import type { PushStatus } from './status';
 
@@ -83,14 +83,20 @@ export function usePrefs(userId: string | undefined) {
     },
   });
   const [error, setError] = useState<string | null>(null);
-  const set = async (k: PrefKey, value: boolean) => {
+  const save = async (next: Record<string, boolean | number>) => {
     if (!userId) return;
     const before = q.data ?? {};
-    const next = withPref(before, k, value);
     qc.setQueryData(key, next);
     setError(null);
     const { error: err } = await supabase.from('user_preferences').update({ notifications: next }).eq('user_id', userId);
     if (err) { qc.setQueryData(key, before); setError('That did not save. Check your connection and try again.'); }
   };
-  return { prefs: readPrefs(q.data), loaded: q.isSuccess, failed: q.isError, error, set, keys: PREF_KEYS };
+  const set = (k: PrefKey, value: boolean) => save(withPref(q.data ?? {}, k, value));
+  const setQuiet = async (change: Partial<Quiet>) => {
+    await save(withQuiet(q.data ?? {}, change));
+    // The hours follow the person's own clock, so keep their saved time zone the same as this phone's.
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (userId && zone) void supabase.from('profiles').update({ timezone: zone }).eq('id', userId).then(() => undefined);
+  };
+  return { prefs: readPrefs(q.data), quiet: readQuiet(q.data), loaded: q.isSuccess, failed: q.isError, error, set, setQuiet, keys: PREF_KEYS };
 }

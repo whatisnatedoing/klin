@@ -84,7 +84,7 @@ function Detail({ event: e, on, meId, partnerId, partner }: { event: CalendarEve
 
   const dateText = occ.endsOn === occ.on ? longDate(occ.on) : `${longDate(occ.on)} to ${longDate(occ.endsOn)}`;
   return (
-    <ScrollView contentContainerStyle={{ padding: space[5], paddingTop: space[2], gap: space[5] }}>
+    <ScrollView bounces={false} overScrollMode="never" contentContainerStyle={{ padding: space[5], paddingTop: space[2], gap: space[5] }}>
       <View style={{ gap: space[2] }}>
         <Text variant="small" style={{ color: c.terracottaText }}>{KIND_LABEL[e.kind]}</Text>
         <Text variant="title1">{e.title}</Text>

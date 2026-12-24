@@ -7,8 +7,8 @@ import { Notice } from '@/components/Notice';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { usePrefs, usePushStatus } from '@/features/notifications/hooks';
-import { PREF_COPY, PREVIEW_COPY } from '@/features/notifications/prefs';
-import { SwitchRow } from '@/features/notifications/Rows';
+import { PREF_COPY, PREVIEW_COPY, quietLine, stepMinutes, timeLabel } from '@/features/notifications/prefs';
+import { SwitchRow, TimeStepper } from '@/features/notifications/Rows';
 import { STATUS_LINE, UNAVAILABLE_NOTE } from '@/features/notifications/status';
 import { useSession } from '@/features/session/SessionProvider';
 import { useTheme } from '@/lib/theme';
@@ -18,7 +18,7 @@ export default function Notifications() {
   const { space } = useTheme();
   const { session } = useSession();
   const push = usePushStatus();
-  const { prefs, loaded, failed, error, set } = usePrefs(session?.user.id);
+  const { prefs, quiet, loaded, failed, error, set, setQuiet } = usePrefs(session?.user.id);
   const s = push.status;
 
   const back = () => (router.canGoBack() ? router.back() : router.replace('/profile'));
@@ -51,6 +51,16 @@ export default function Notifications() {
         ))}
         <Card padding={0}>
           <SwitchRow label={PREVIEW_COPY.label} hint={prefs.preview ? PREVIEW_COPY.on : PREVIEW_COPY.off} value={prefs.preview} disabled={!loaded} onChange={(v) => { void set('preview', v); }} />
+        </Card>
+        <Card padding={0}>
+          <SwitchRow label="Quiet hours" hint={quietLine(quiet)} value={quiet.on} disabled={!loaded} onChange={(v) => { void setQuiet({ on: v }); }} />
+          {quiet.on ? (
+            <View style={{ paddingBottom: space[2] }}>
+              <TimeStepper label="From" minutes={quiet.from} text={timeLabel(quiet.from)} disabled={!loaded} onStep={(d) => { void setQuiet({ from: stepMinutes(quiet.from, d) }); }} />
+              <TimeStepper label="Until" minutes={quiet.to} text={timeLabel(quiet.to)} disabled={!loaded} onStep={(d) => { void setQuiet({ to: stepMinutes(quiet.to, d) }); }} />
+              <Text variant="small" tone="textSecondary" style={{ paddingHorizontal: space[4] }}>Follows this phone’s clock, wherever you are. Your partner’s hours are their own, and you never see them.</Text>
+            </View>
+          ) : null}
         </Card>
       </View>
     </Screen>

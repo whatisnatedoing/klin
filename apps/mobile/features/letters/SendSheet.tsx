@@ -53,7 +53,7 @@ export function SendSheet({ visible, partner, startedOn, busy, error, onClose, o
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} statusBarTranslucent>
       <Pressable accessibilityLabel="Close" onPress={onClose} style={{ flex: 1, backgroundColor: 'rgba(23,21,28,0.5)' }} />
       <View style={{ backgroundColor: c.bgCanvas, borderTopLeftRadius: 28, borderTopRightRadius: 28, maxHeight: '88%' }}>
-        <ScrollView contentContainerStyle={{ padding: space[5], gap: space[4], paddingBottom: space[7] }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <ScrollView bounces={false} overScrollMode="never" contentContainerStyle={{ padding: space[5], gap: space[4], paddingBottom: space[7] }} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <Text variant="title2" accessibilityRole="header">When should it arrive?</Text>
             <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} hitSlop={12} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Glyph name="close" color={c.textPrimary} size={20} /></Pressable>

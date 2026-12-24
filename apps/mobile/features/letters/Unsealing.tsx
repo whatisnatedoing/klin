@@ -19,7 +19,7 @@ export function Sealed({ from, when, onOpen }: { from: string; when: string; onO
   const wash = useWashes();
   return (
     <View style={{ gap: space[5] }}>
-      <Cell fill={wash.fill} washes={wash.washes} ring={false} cut={40} radius={28} padding={space[6]} style={{ minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: space[4] }}>
+      <Cell fill={wash.fill} rings ring={false} cut={40} radius={28} padding={space[6]} style={{ minHeight: 260, alignItems: 'center', justifyContent: 'center', gap: space[4] }}>
         <View accessible accessibilityLabel={`A letter from ${from}. ${when}.`} style={{ alignItems: 'center', gap: space[4] }}>
           <Pip w={104} h={82} fill={c.roseFill} ring={c.terracottaFill} cut={28} r={16} ringWidth={2}>
             <Monogram name={from} tone="terracotta" size={48} />

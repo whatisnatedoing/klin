@@ -56,7 +56,7 @@ export default function BucketItem() {
   return (
     <Screen footer={<Button label={done ? 'Not done after all' : 'We did it'} arrow={!done} kind={done ? 'secondary' : 'primary'} onPress={() => { void run(() => actions.done.mutateAsync({ id: it.id, done: !done })); }} busy={actions.done.isPending} />}>
       {top}
-      <Cell fill="#FBEFE8" ring={false} cut={36} radius={28} padding={22} washes={[{ x: 0.16, y: 0.14, rx: 0.7, ry: 0.8, color: '#F4B8C5' }, { x: 0.94, y: 1, rx: 0.6, ry: 0.8, color: '#E9A77E' }]} style={{ minHeight: 280, justifyContent: 'space-between', gap: space[5] }}>
+      <Cell fill="#F4B8C5" rings ring={false} cut={36} radius={28} padding={22} style={{ minHeight: 280, justifyContent: 'space-between', gap: space[5] }}>
         <Text variant="small" style={{ color: '#3B363E' }}>{categoryLabel(it.category)}{!done && when ? ` · ${when}` : ''}</Text>
         <Display size={it.title.length > 28 ? 36 : 44} style={{ color: '#17151C' }}>{it.title}</Display>
       </Cell>

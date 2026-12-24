@@ -31,9 +31,9 @@ from auth.users where lower(email) = lower('you@example.com');
 Every admin function refuses a token that is not `aal2` (error `mfa_required`), including for a super_admin. So the account must have a verified TOTP factor and sign in with it:
 
 1. In the Supabase dashboard, Authentication, enable multi-factor authentication (TOTP). Keep it enabled; the admin app depends on it.
-2. In the admin app: sign in with email and password, call `supabase.auth.mfa.enroll({ factorType: 'totp' })`, scan the QR code in an authenticator app, then `mfa.challenge` and `mfa.verify` with the six-digit code. The session upgrades to `aal2`; the token's `aal` claim reads `aal2`.
-3. On every later sign-in the app must run `mfa.challenge` and `mfa.verify` again; a password-only session stays `aal1` and gets `mfa_required` from every admin function.
-4. Check with `select public.admin_me()` as that session: it returns your role. `not_authorized` means no enabled `admin_users` row; `mfa_required` means the session is still `aal1`.
+2. Open the admin app and sign in with that email and password. You land on `/mfa`, which shows a QR code the first time. Scan it with an authenticator app (1Password, Google Authenticator, Authy), type the six digits it shows, and you are in. The app does the enrol, challenge and verify steps for you; there is nothing to call by hand.
+3. Every later sign-in goes password, then the six-digit code. A password-only session is `aal1`, and every admin function refuses it with `mfa_required`.
+4. To check it worked, open the Overview page. If you are sent to `/not-admin`, there is no enabled `admin_users` row for that email (step 2 above). If you are sent back to `/mfa`, the session is still `aal1`. In the SQL editor, `select public.admin_me()` only works inside an `aal2` session, so check in the app rather than there.
 
 Save the authenticator's recovery method (a second device, or the codes your authenticator offers). Losing the factor locks you out; recovery is `delete from auth.mfa_factors where user_id = ...` as the database owner, then enrol again.
 

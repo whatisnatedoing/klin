@@ -13,6 +13,7 @@ import { Monogram } from '@/components/Monogram';
 import { Notice } from '@/components/Notice';
 import { Paint } from '@/components/Paint';
 import { RoundButton } from '@/components/RoundButton';
+import { AlbumSheet } from '@/features/albums/AlbumSheet';
 import { TabIcon } from '@/components/TabIcon';
 import { Text } from '@/components/Text';
 import { deleteMemory, setFavourite } from '@/features/memories/api';
@@ -69,6 +70,7 @@ function Detail({ memory: m, urls, meId, authorName, authorInitialOf, partner }:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [reporting, setReporting] = useState(false);
+  const [albumOpen, setAlbumOpen] = useState(false);
 
   const media = sortedMedia(m);
   const fav = favouriteState(m, meId);
@@ -104,7 +106,7 @@ function Detail({ memory: m, urls, meId, authorName, authorInitialOf, partner }:
   const back = () => (router.canGoBack() ? router.back() : router.replace('/memories'));
   const place = m.place_name;
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: space[6] }}>
+    <ScrollView bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: space[6] }}>
       {media.length > 0 ? (
         <View>
           <View style={{ height: HERO_H, borderBottomLeftRadius: 40, borderBottomRightRadius: 40, overflow: 'hidden', backgroundColor: c.bgSunken }}>
@@ -190,11 +192,13 @@ function Detail({ memory: m, urls, meId, authorName, authorInitialOf, partner }:
             </Pressable>
             <Button label="Edit" kind="secondary" disabled={busy} style={{ flex: 1, borderWidth: 1.5 }} onPress={() => router.push({ pathname: '/memory/edit', params: { id: m.id } })} />
           </View>
+          <Button label="Add to album" kind="secondary" disabled={busy} style={{ borderWidth: 1.5 }} onPress={() => setAlbumOpen(true)} />
           {canDelete(m, meId) ? <Button label="Delete" kind="danger" disabled={busy} onPress={confirmDelete} /> : null}
           {!canDelete(m, meId) ? <Text variant="small" tone="textTertiary">Only the person who kept a memory can delete it. You can both edit the words.</Text> : null}
         </View> : null}
       </View>
       {m.author_id && m.author_id !== meId ? <View style={{ paddingHorizontal: gutter, paddingTop: space[2] }}><ReportLink label="Report this memory" onPress={() => setReporting(true)} /></View> : null}
+      <AlbumSheet visible={albumOpen} memoryId={m.id} relationshipId={m.relationship_id} meId={meId} onClose={() => setAlbumOpen(false)} />
       <ReportSheet target={reporting && m.author_id ? memoryTarget({ id: m.id, title: m.title, caption: m.caption, place_name: m.place_name, media: media.map((x) => ({ storage_path: x.storage_path, kind: x.kind })) }, m.relationship_id, m.author_id, partner) : null} partner={partner} onClose={() => setReporting(false)} />
     </ScrollView>
   );

@@ -92,7 +92,7 @@ export default function Home() {
   return (
     <PageSafe edges={['left', 'right']}>
       {focused ? <StatusBar style="light" /> : null}
-      <ScrollView contentContainerStyle={{ paddingBottom: inset, gap: space[5] }} showsVerticalScrollIndicator={false}>
+      <ScrollView bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: inset, gap: space[5] }} showsVerticalScrollIndicator={false}>
         <Hero>
           <View style={{ gap: space[5] }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

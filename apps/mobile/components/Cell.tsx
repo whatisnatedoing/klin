@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { useTheme } from '@/lib/theme';
 import { AnimatedPressable, usePress } from '@/lib/press';
 import { CutCorner } from './Cut';
+import { Rings } from './Rings';
 import { Paint } from './Paint';
 import { usePage } from './Page';
 
@@ -27,6 +28,8 @@ type Props = {
   washes?: Wash[];
   /** A diagonal gradient that covers the whole cell, top left to bottom right. Washes sit on top of it. */
   gradient?: [string, string] | [string, string, string];
+  /** The quiet nested outlines from the bottom right corner, as on the coloured cells of the design. */
+  rings?: boolean;
   /** The colour behind the cell, which the cut corner is painted in. Defaults to the page. */
   behind?: string;
   onPress?: () => void;
@@ -39,8 +42,8 @@ type Props = {
  * The unit of the design: a surface with one chamfered corner, like the cells of the logo.
  * Flat. A hairline ring at most, and colour washes when it is meant to be the loud one on a screen.
  */
-export function Cell({ children, fill, ring, cut = 34, radius = 26, padding = 20, washes, gradient, behind, onPress, label, hint, style }: Props) {
-  const { c } = useTheme();
+export function Cell({ children, fill, ring, cut = 34, radius = 26, padding = 20, washes, gradient, rings, behind, onPress, label, hint, style }: Props) {
+  const { c, dark } = useTheme();
   const page = usePage();
   const press = usePress(0.975);
   const id = useId().replace(/[^a-zA-Z0-9]/g, '');
@@ -52,6 +55,7 @@ export function Cell({ children, fill, ring, cut = 34, radius = 26, padding = 20
   };
   const inner = (
     <>
+      {rings ? <Rings color={dark ? '#F6EDE7' : '#17151C'} opacity={dark ? 0.1 : 0.12} step={34} rings={5} /> : null}
       {(washes && washes.length > 0) || gradient ? (
         <Paint render={(w, h) => (
           <>

@@ -31,7 +31,7 @@ export const dynamic = 'force-dynamic';
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB" data-theme="light" className={`${dmSans.variable} ${outfit.variable}`}>
+    <html lang="en-GB" data-theme="light" className={`${dmSans.variable} ${outfit.variable}`} suppressHydrationWarning>
       <body>{children}</body>
     </html>
   );

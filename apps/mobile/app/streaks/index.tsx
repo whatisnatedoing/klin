@@ -79,8 +79,7 @@ export default function Streaks() {
       ) : null}
 
       {s && phase === 'running' ? (
-        <Cell fill="#FBEFE8" ring={false} cut={40} radius={30} padding={22} label={`${bigNumber(s)} ${bigUnit(s)}. ${runLine(s, today)} ${todayLine(s)}`}
-          washes={[{ x: 0.12, y: 0.06, rx: 0.7, ry: 0.9, color: '#F4B8C5' }, { x: 0.96, y: 1, rx: 0.6, ry: 0.9, color: '#E9A77E' }]} style={{ gap: space[4] }}>
+        <Cell fill="#F4B8C5" rings ring={false} cut={40} radius={30} padding={22} label={`${bigNumber(s)} ${bigUnit(s)}. ${runLine(s, today)} ${todayLine(s)}`} style={{ gap: space[4] }}>
           <View>
             <Display size={84} accessibilityRole="text" style={{ color: INK }}>{bigNumber(s)}</Display>
             <Text variant="body" style={{ color: '#3B363E' }}>{bigUnit(s)}</Text>

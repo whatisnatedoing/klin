@@ -137,3 +137,10 @@ export function gallery(memories: MemoryRow[]): GalleryRow[] {
   flush();
   return out;
 }
+
+
+/** The words of a search with everything the database filter treats as syntax removed, so any typing is safe. Null when too short to search. */
+export function searchTerm(input: string): string | null {
+  const t = input.replace(/[%_\\"(),*:]/g, ' ').replace(/\s+/g, ' ').trim();
+  return Array.from(t).length >= 2 ? t.slice(0, 60) : null;
+}

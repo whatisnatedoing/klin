@@ -103,7 +103,7 @@ export default function Profile() {
   return (
     <PageSafe edges={['left', 'right']}>
       {focused ? <StatusBar style="light" /> : null}
-      <ScrollView contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}>
+      <ScrollView bounces={false} overScrollMode="never" contentContainerStyle={{ paddingBottom: inset }} showsVerticalScrollIndicator={false}>
         <Hero>
           <View style={{ flexDirection: 'row', marginTop: space[2] }}>
             <Pressable accessibilityRole="button" accessibilityLabel={profile?.avatar_path ? 'Change or remove your profile photo' : 'Add a profile photo'} onPress={photo} disabled={busy} style={{ opacity: busy ? 0.5 : 1 }}>

@@ -28,7 +28,7 @@ export default async function MfaPage() {
       {verified ? <Challenge factorId={verified.id} /> : <Enrol />}
       <div className="mt-8 border-t border-border-subtle pt-5">
         {verified ? (
-          <p className="t-caption">Lost your authenticator? A super admin can reset it for you. Without one, nobody can sign in for you.</p>
+          <p className="t-caption">Lost your authenticator? The project owner can remove it in the Supabase database, and you set up a new one.</p>
         ) : null}
         <div className="mt-3 flex items-center justify-between gap-3">
           <p className="t-caption truncate">Signed in as {user.email}</p>

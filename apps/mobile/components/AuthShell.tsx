@@ -23,7 +23,7 @@ export function AuthShell({ title, lead, children, footer, back = true }: { titl
     <PageSafe tone="cream" edges={['left', 'right', 'bottom']}>
       {focused ? <StatusBar style="light" /> : null}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space[5] }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets bounces={false}>
+        <ScrollView contentContainerStyle={{ flexGrow: 1, paddingBottom: space[5] }} keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive" automaticallyAdjustKeyboardInsets bounces={false} overScrollMode="never">
           <Hero>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
               {back && router.canGoBack() ? (

@@ -6,6 +6,7 @@ import { Glyph } from '@/components/Glyph';
 import { Notice } from '@/components/Notice';
 import { Text } from '@/components/Text';
 import { setAnalyticsConsent } from '@/features/account/api';
+import { exportMyData } from '@/features/account/exportData';
 import { signOut } from '@/features/auth/api';
 import { SwitchRow } from '@/features/notifications/Rows';
 import { useMyPlan } from '@/features/plus/hooks';
@@ -48,7 +49,21 @@ export function AccountPanel({ header = true, parts = ['plus', 'privacy', 'accou
   const { c, space } = useTheme();
   const { profile, session, space: mySpace, analyticsOn, refresh } = useSession();
   const [error, setError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
   const plan = useMyPlan(mySpace && mySpace.status !== 'ended' ? mySpace.id : undefined);
+
+  const doExport = async () => {
+    if (exporting || !session) return;
+    setExporting(true); setError(null);
+    try {
+      const r = await exportMyData(session.user.id, session.user.email ?? null);
+      if (r === 'unavailable') setError('This phone cannot share files from Klin. Try again on another device.');
+    } catch {
+      setError('Your data could not be gathered. Check your connection and try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
 
   const toggleAnalytics = async (on: boolean) => {
     setError(null);
@@ -77,6 +92,8 @@ export function AccountPanel({ header = true, parts = ['plus', 'privacy', 'accou
         <SwitchRow label="Share anonymous usage" hint="Which screens get used, never what you write or share. Off unless you turn it on." value={analyticsOn} onChange={(v) => { void toggleAnalytics(v); }} />
       </Card>
 
+      <Row tile={c.bgSunken} icon={<Glyph name="arrowUpRight" color={c.textPrimary} size={20} />} title={exporting ? 'Gathering your data…' : 'Export my data'} value="A copy of what you have saved"
+        label="Export my data. A copy of what you have saved." hint="Makes a file you can keep or send anywhere" onPress={() => { void doExport(); }} />
       {legalLinks ? (
         <>
           <Row tile={c.bgSunken} icon={<Glyph name="arrowUpRight" color={c.textPrimary} size={20} />} title="Terms of Use" onPress={() => openLegal('terms')} />

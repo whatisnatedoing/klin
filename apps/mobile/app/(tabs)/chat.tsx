@@ -191,6 +191,8 @@ function ChatBody({ meId, relationshipId, partner, partnerRealName, partnerAvata
         ) : (
           <FlatList
             style={{ flex: 1 }}
+            bounces={false}
+            overScrollMode="never"
             inverted
             data={chat.rows}
             keyExtractor={(r) => r.key}

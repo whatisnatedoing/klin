@@ -1,8 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
-import { fetchMemoriesPage, fetchMemory, signedUrls } from './api';
-import { sortedMedia } from './list';
+import { fetchMemoriesPage, fetchMemory, searchMemories, signedUrls } from './api';
+import { searchTerm, sortedMedia } from './list';
 
 /** The vault, a page at a time. Each page comes with signed links for its thumbnails, fetched together. */
 export function useMemories({ relationshipId, meId, favouritesOnly }: { relationshipId: string; meId: string; favouritesOnly: boolean }) {
@@ -49,4 +49,22 @@ export function useMemory(id: string) {
     },
     staleTime: 45 * 60_000,
   });
+}
+
+/** Search as you type, after a short pause. Nothing is sent for fewer than two letters. */
+export function useMemorySearch(relationshipId: string, text: string) {
+  const [settled, setSettled] = useState('');
+  useEffect(() => { const t = setTimeout(() => setSettled(text), 300); return () => clearTimeout(t); }, [text]);
+  const term = searchTerm(settled);
+  const q = useQuery({
+    queryKey: ['memories', relationshipId, 'search', term], enabled: term !== null,
+    queryFn: async () => {
+      const { rows, error } = await searchMemories(relationshipId, term!);
+      if (error) throw error;
+      const urls = await signedUrls(rows.flatMap((m) => { const first = sortedMedia(m)[0]; return first ? [first.thumb_path ?? first.storage_path] : []; }));
+      return { rows, urls };
+    },
+    staleTime: 60_000,
+  });
+  return { q, term, active: term !== null };
 }

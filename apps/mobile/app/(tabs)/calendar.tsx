@@ -1,6 +1,6 @@
 import { PageSafe } from '@/components/Screen';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button } from '@/components/Button';
 import { Cell } from '@/components/Cell';
@@ -57,10 +57,10 @@ function CalendarView({ meId, relationshipId }: { meId: string; relationshipId: 
 
   return (
     <PageSafe edges={['top', 'left', 'right']}>
-      <ScrollView contentContainerStyle={{ padding: space[5], paddingBottom: inset, gap: space[5] }} refreshControl={<RefreshControl refreshing={q.isRefetching} onRefresh={() => void q.refetch()} tintColor={c.textSecondary} />}>
-        <Header title="Calendar" action={{ label: 'Add an event', onPress: () => add() }} />
+      <ScrollView contentContainerStyle={{ padding: space[5], paddingBottom: inset, gap: space[5] }} bounces={false} overScrollMode="never">
+        <Header title="Calendar" action={{ label: 'Add an event', onPress: () => add() }} refresh={{ onPress: () => void q.refetch(), busy: q.isRefetching }} />
         <Segmented label="View" value={view} onChange={setView} options={[{ value: 'month', label: 'Month' }, { value: 'upcoming', label: 'Coming up' }]} />
-        {q.isError ? <Notice>The calendar could not load. Pull down to try again.</Notice> : null}
+        {q.isError ? <Notice>The calendar could not load. Tap refresh to try again.</Notice> : null}
 
         {view === 'month' ? (
           <>

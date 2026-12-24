@@ -68,7 +68,7 @@ export default function Bucket() {
       {error ? <Notice>{error}</Notice> : null}
 
       {featured ? (
-        <Cell fill="#FBEFE8" ring={false} cut={26} radius={22} padding={16} washes={[{ x: 0.1, y: 0.05, rx: 0.7, ry: 0.95, color: '#F4B8C5' }, { x: 1, y: 1, rx: 0.6, ry: 0.95, color: '#E9A77E' }]}
+        <Cell fill="#F4B8C5" rings ring={false} cut={26} radius={22} padding={16}
           onPress={() => router.push({ pathname: '/bucket/[id]', params: { id: featured.id } })} label={`Nearest date: ${featured.title}. ${categoryLabel(featured.category)}.${targetLine(featured, today) ? ` ${targetLine(featured, today)}.` : ''}`} hint="Opens the item" style={{ gap: 6 }}>
           <Text variant="small" style={{ color: '#3B363E', fontFamily: 'DMSans_500Medium' }}>Nearest date</Text>
           <Display size={24} accessibilityRole="text" style={{ color: '#17151C' }}>{featured.title}</Display>

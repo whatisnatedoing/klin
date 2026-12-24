@@ -12,7 +12,9 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; color-scheme: light; }
+  /* No rubber-band: the page never slides down to show what is behind it. The colour is a fallback for browsers that still bounce. */
+  html { -webkit-text-size-adjust: 100%; color-scheme: light; overscroll-behavior-y: none; background-color: var(--bg-canvas); }
+  body { overscroll-behavior-y: none; }
   body {
     background: var(--bg-canvas);
     color: var(--text-primary);

@@ -44,7 +44,7 @@ export function LettersTile({ userId, partnerName }: { userId: string; partnerNa
   );
   // Quiet is plain paper. Only a letter that has arrived makes the tile glow.
   if (waiting > 0) {
-    return <Cell fill={wash.fill} washes={wash.washes} ring={false} cut={30} radius={26} padding={0} onPress={go} label={`${title}. ${sub}`} hint="Opens letters" style={{ minHeight: 96, justifyContent: 'center' }}>{body}</Cell>;
+    return <Cell fill={wash.fill} rings ring={false} cut={30} radius={26} padding={0} onPress={go} label={`${title}. ${sub}`} hint="Opens letters" style={{ minHeight: 96, justifyContent: 'center' }}>{body}</Cell>;
   }
   return <Card shape="tile" padding={0} onPress={go} label={`${title}. ${sub}`} hint="Opens letters" style={{ minHeight: 96, justifyContent: 'center' }}>{body}</Card>;
 }

@@ -53,7 +53,7 @@ export default function Idea() {
       </View>
     }>
       {top}
-      <Cell fill="#FBEFE8" ring={false} cut={36} radius={28} padding={22} washes={[{ x: 0.16, y: 0.14, rx: 0.7, ry: 0.8, color: '#F4B8C5' }, { x: 0.94, y: 1, rx: 0.6, ry: 0.8, color: '#E9A77E' }]} style={{ minHeight: 260, justifyContent: 'space-between', gap: space[5] }}>
+      <Cell fill="#F4B8C5" rings ring={false} cut={36} radius={28} padding={22} style={{ minHeight: 260, justifyContent: 'space-between', gap: space[5] }}>
         <Text variant="small" style={{ color: '#3B363E' }}>{categoryLabel(idea.category)}</Text>
         <Display size={idea.title.length > 28 ? 36 : 44} style={{ color: '#17151C' }}>{idea.title}</Display>
       </Cell>

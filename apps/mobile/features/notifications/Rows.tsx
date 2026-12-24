@@ -16,3 +16,22 @@ export function SwitchRow({ label, hint, value, onChange, disabled }: { label: s
     </Pressable>
   );
 }
+
+/** A time you can move in half-hour steps, round the clock. Plain buttons, so it works with a screen reader and needs no picker. */
+export function TimeStepper({ label, minutes, text, onStep, disabled }: { label: string; minutes: number; text: string; onStep: (dir: 1 | -1) => void; disabled?: boolean }) {
+  const { c, space, radius } = useTheme();
+  const btn = (dir: 1 | -1) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={`${dir === 1 ? 'Later' : 'Earlier'}, ${label}`} disabled={disabled} onPress={() => onStep(dir)} hitSlop={4}
+      style={{ width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: c.bgSunken, opacity: disabled ? 0.5 : 1 }}>
+      <Text style={{ fontFamily: 'DMSans_700Bold', fontSize: 22, lineHeight: 26 }}>{dir === 1 ? '+' : '−'}</Text>
+    </Pressable>
+  );
+  return (
+    <View accessible={false} style={{ minHeight: 60, paddingHorizontal: space[4], flexDirection: 'row', alignItems: 'center', gap: space[3] }}>
+      <Text style={{ flex: 1, fontFamily: 'DMSans_700Bold', fontSize: 16 }}>{label}</Text>
+      {btn(-1)}
+      <Text accessibilityLabel={`${label} ${text}`} accessibilityLiveRegion="polite" style={{ minWidth: 84, textAlign: 'center', fontFamily: 'DMSans_500Medium', fontSize: 16 }}>{text}</Text>
+      {btn(1)}
+    </View>
+  );
+}

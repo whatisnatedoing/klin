@@ -22,6 +22,15 @@ export async function fetchMemoriesPage(page: number, opts: { favouritesOnly: bo
   return { rows: (data ?? []) as unknown as MemoryRow[], hasMore: (data ?? []).length === PAGE, error };
 }
 
+/** Memories whose title, words or place contain the text, newest first. The database rules still decide whose they are. */
+export async function searchMemories(relationshipId: string, term: string) {
+  const like = `"%${term}%"`;
+  const { data, error } = await supabase.from('memories').select(COLS).eq('relationship_id', relationshipId)
+    .or(`title.ilike.${like},caption.ilike.${like},place_name.ilike.${like}`)
+    .order('happened_on', { ascending: false }).order('created_at', { ascending: false }).limit(40);
+  return { rows: (data ?? []) as unknown as MemoryRow[], error };
+}
+
 /** The newest memory, for Home. Same order as the vault: the day it happened, then when it was saved. */
 export async function fetchLatestMemory() {
   const { data, error } = await supabase.from('memories').select(COLS)
